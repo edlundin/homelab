@@ -1,0 +1,201 @@
+# The app and the worker run from the same image in one pod, so both can
+# mount the ReadWriteOnce uploads volume. Upstream requires a single app
+# replica (realtime updates expect one process).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tuff
+  namespace: tuff
+  labels:
+    app.kubernetes.io/name: tuff
+    app.kubernetes.io/component: app
+  annotations:
+    homelab.oisd.dev/description: Tuff tasks, docs and chat, with its worker and a dedicated Postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tuff
+      app.kubernetes.io/component: app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tuff
+        app.kubernetes.io/component: app
+    spec:
+      serviceAccountName: tuff
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        # The image's node user.
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/usetuff/tuff:1.3.0@sha256:0eb00d719beb0ee229d4274ea74a9aef4e159f644acb62fc1a3103439365733c
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8787
+              protocol: TCP
+          env:
+            # Passwords are hex, so they are safe inside the URLs below.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: tuff, key: POSTGRES_PASSWORD}
+            - name: APP_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: tuff, key: APP_DB_PASSWORD}
+            - name: WORKER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: tuff, key: WORKER_DB_PASSWORD}
+            - name: DATABASE_URL
+              value: postgres://tracker:$(POSTGRES_PASSWORD)@tuff-postgres:5432/tracker
+            - name: DATABASE_URL_APP
+              value: postgres://tracker_app:$(APP_DB_PASSWORD)@tuff-postgres:5432/tracker
+            - name: DATABASE_URL_WORKER
+              value: postgres://tracker_worker:$(WORKER_DB_PASSWORD)@tuff-postgres:5432/tracker
+            # Changing it signs everybody out.
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: tuff, key: JWT_SECRET}
+            # Encrypts second factors, tokens and saved mail credentials:
+            # never regenerate it without the documented reseal.
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef: {name: tuff, key: ENCRYPTION_KEY}
+            - name: APP_URL
+              value: https://tuff.oisd.dev
+            - name: NODE_ENV
+              value: production
+            - name: STORAGE_DIR
+              value: /data/storage
+            - name: WEB_DIR
+              value: /app/web/dist
+            # Only this container migrates, so two processes cannot race.
+            - name: MIGRATE_ON_START
+              value: "1"
+            - name: PORT
+              value: "8787"
+            # pg_dump target before each migration; must be a mount point.
+            - name: BACKUP_DIR
+              value: /backups
+            # One-time setup link token, valid until the server has an owner.
+            - name: SETUP_TOKEN
+              valueFrom:
+                secretKeyRef: {name: tuff, key: SETUP_TOKEN}
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          # The pre-migration backup and the migrations run before /health
+          # answers; upstream allows five minutes.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: uploads
+              mountPath: /data/storage
+            - name: db-backups
+              mountPath: /backups
+            - name: tmp
+              mountPath: /tmp
+        # Mail, digests, webhooks, push and the purge of deleted data. It
+        # waits for the app's migrations and restarts until its role has a
+        # password.
+        - name: worker
+          image: ghcr.io/usetuff/tuff:1.3.0@sha256:0eb00d719beb0ee229d4274ea74a9aef4e159f644acb62fc1a3103439365733c
+          imagePullPolicy: IfNotPresent
+          command: [node, --conditions=compiled, server/dist/worker.js]
+          env:
+            # Passwords are hex, so they are safe inside the URLs below.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: tuff, key: POSTGRES_PASSWORD}
+            - name: APP_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: tuff, key: APP_DB_PASSWORD}
+            - name: WORKER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: tuff, key: WORKER_DB_PASSWORD}
+            - name: DATABASE_URL
+              value: postgres://tracker:$(POSTGRES_PASSWORD)@tuff-postgres:5432/tracker
+            - name: DATABASE_URL_APP
+              value: postgres://tracker_app:$(APP_DB_PASSWORD)@tuff-postgres:5432/tracker
+            - name: DATABASE_URL_WORKER
+              value: postgres://tracker_worker:$(WORKER_DB_PASSWORD)@tuff-postgres:5432/tracker
+            # Changing it signs everybody out.
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: tuff, key: JWT_SECRET}
+            # Encrypts second factors, tokens and saved mail credentials:
+            # never regenerate it without the documented reseal.
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef: {name: tuff, key: ENCRYPTION_KEY}
+            - name: APP_URL
+              value: https://tuff.oisd.dev
+            - name: NODE_ENV
+              value: production
+            - name: STORAGE_DIR
+              value: /data/storage
+            - name: WEB_DIR
+              value: /app/web/dist
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: uploads
+              mountPath: /data/storage
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: tuff-uploads
+        - name: db-backups
+          persistentVolumeClaim:
+            claimName: tuff-db-backups
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

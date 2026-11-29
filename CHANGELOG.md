@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29
+
+- **feat**: Add Tuff 1.3.0 at tuff.oisd.dev, with its worker in the same pod, a dedicated Postgres 17, sealed secrets and Longhorn volumes for the database, uploads and pre-migration backups. ([pending])
+
 ## 2026-11-27
 
 - **chore**: Uninstall Plane and It's a Plan, including their database bootstraps, sealed secrets and Longhorn volumes. ([pending])

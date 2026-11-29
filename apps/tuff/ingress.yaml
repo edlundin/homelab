@@ -1,0 +1,38 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: body-limit
+  namespace: tuff
+spec:
+  buffering:
+    # Upstream's Caddyfile limit for uploads.
+    maxRequestBodyBytes: 104857600
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: tuff
+  namespace: tuff
+  labels:
+    app.kubernetes.io/name: tuff
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      name: Tuff
+      group: Applications
+      path: /health
+      conditions:
+        - "[STATUS] == 200"
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`tuff.oisd.dev`)
+      kind: Rule
+      services:
+        - name: tuff
+          port: 8787
+      middlewares:
+        - name: default-chain
+          namespace: traefik
+        - name: body-limit
+  tls:
+    secretName: wildcard-tls-oisd
