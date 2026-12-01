@@ -12,7 +12,7 @@ resources:
 images:
   - name: deluan/navidrome
     newName: docker.io/deluan/navidrome
-    newTag: 0.64.2
+    newTag: 0.65.0
   - name: slskd/slskd
     newName: docker.io/slskd/slskd
     newTag: 0.26.2
