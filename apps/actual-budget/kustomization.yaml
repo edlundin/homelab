@@ -13,4 +13,4 @@ images:
   - name: docker.io/actualbudget/actual-server
     newName: docker.io/actualbudget/actual-server
     newTag: latest-alpine
-    digest: sha256:01ac24a51c6f585aba287c1bf1e96fcda46ab16a05952817c637415213251aa3
+    digest: sha256:a846c0e2696fb80ef7778def4997bdc906a85356148d4a38f62293b16d01b8bd
