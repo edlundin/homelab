@@ -1,0 +1,24 @@
+# Istio ambient allowances for Argo CD's upstream NetworkPolicies, which are
+# installed outside Git and only admit app ports. NetworkPolicies are additive:
+# this admits HBONE (15008) from Argo CD's own pods and from Traefik (the
+# argocd.oisd.dev route), and the address ambient SNATs kubelet probes to.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: istio-ambient
+  namespace: argocd
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 15008
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
