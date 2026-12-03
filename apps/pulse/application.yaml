@@ -14,6 +14,10 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # Joins the Istio ambient mesh (apps/istio/README.md).
+    managedNamespaceMetadata:
+      labels:
+        istio.io/dataplane-mode: ambient
     syncOptions:
       - CreateNamespace=true
   sources:
