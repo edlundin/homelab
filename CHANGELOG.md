@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **docs**: Document the systemd drop-in that re-adds the DoH ingress reply route whenever `tailscaled` restarts. ([pending])
 - **feat**: Back up the CLIProxyAPI and Oh My CPA volumes to S3 daily at 02:30, keeping seven, in addition to the weekly backup. ([pending])
 - **fix**: Run Oh My CPA as its own deployment with its own volume and roll CLIProxyAPI without downtime, so dashboard crashes, migrations or upgrades no longer interrupt inference. ([pending])
 - **fix**: Declare the CLIProxyAPI volume at 4 Gi and pin it to its existing Longhorn volume, so ArgoCD stops failing to shrink it and a recreated claim keeps the data. ([pending])

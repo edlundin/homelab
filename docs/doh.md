@@ -236,6 +236,23 @@ ExecStop=/usr/sbin/ip rule del from 10.0.1.31 lookup main priority 5200
 WantedBy=multi-user.target
 ```
 
+Restarting `tailscaled` drops this rule while the oneshot unit still reports
+`active`, which silently breaks the load balancer (seen on 2026-11-13). A
+drop-in, `/etc/systemd/system/ingress-reply-route.service.d/tailscaled.conf`,
+ties the unit to `tailscaled` so the rule is re-added on every restart:
+
+```ini
+# Restarting tailscaled drops this ip rule; re-add it whenever tailscaled (re)starts.
+[Unit]
+PartOf=tailscaled.service
+
+[Install]
+WantedBy=tailscaled.service
+```
+
+Apply it with `sudo systemctl daemon-reload && sudo systemctl reenable --now
+ingress-reply-route.service`. Check with `ip rule | grep 5200`.
+
 Traffic that the VM starts itself still uses the exit node. The Oracle images
 also filter with iptables, so 443 is allowed before the final `REJECT` rule
 and saved in `/etc/iptables/rules.v4`:
