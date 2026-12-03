@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **fix**: Remove the plain-TCP `wirebos-redis` Tailscale Service, its LAN NodePort and its mTLS exception; Redis is reachable from outside only over TLS. ([pending])
 - **feat**: Serve Redis over TLS at `redis.oisd.dev:443` through Traefik for clients outside the cluster. ([pending])
 - **feat**: Require mTLS between all meshed pods, with plain TCP allowed only on Traefik's 443 (Tailscale VIP), Redis's 6379 (WireBOS) and qBittorrent's peer port. ([pending])
 - **feat**: Join Argo CD to the Istio ambient mesh, so its Redis and repo-server traffic uses mTLS. ([pending])

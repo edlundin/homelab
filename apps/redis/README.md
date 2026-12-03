@@ -24,8 +24,13 @@ explicit temporary budget adjustment. Node failures and workload updates remain 
 
 ## WireBOS access
 
-`wirebos-service.yaml` exposes the existing master only on the tailnet as
-`wirebos-redis:6379`; authentication still uses `redis-password`. WireBOS keeps
+Clients outside the cluster connect over TLS to `rediss://redis.oisd.dev:443`
+(an `IngressRouteTCP` in `apps/traefik-extras/app-routes.yaml`). Traefik
+terminates TLS with the public wildcard certificate, so clients need no custom
+CA but must send SNI `redis.oisd.dev`; the hop to the master runs over the
+mesh. Authentication still uses `redis-password`. The former plain-TCP
+`wirebos-redis` Tailscale Service was removed on 2026-12-03; at that time
+WireBOS used its own local Redis. WireBOS keeps
 PostgreSQL on its own host. Its current release uses Redis database 0 and fixed
 `bull:bull.job-worker.*` / `bull:bull.scenario.*` queue keys, not a configurable
 Redis database or ACL user. Reserve those names for this single WireBOS instance;

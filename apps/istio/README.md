@@ -50,7 +50,6 @@ The only plain-TCP exceptions, each one port of one workload:
 | Workload | Port | Client outside the mesh |
 | --- | --- | --- |
 | Traefik | 443 | Tailscale VIP proxies, forwarding the client's TLS |
-| Redis master | 6379 | `wirebos-redis` Tailscale Service |
 | qBittorrent | 6881 | BitTorrent peers through the hostPort |
 
 A new client outside the mesh fails with a connection reset; ztunnel logs it
