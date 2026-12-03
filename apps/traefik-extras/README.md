@@ -29,16 +29,19 @@ host that verifies that name. Nothing uses `insecureSkipVerify`.
 | `s3.oisd.dev` (`/wirebos-core`) | `nietzsche-s3:443` → Garage S3 `127.0.0.1:3900` |
 | `s3.oisd.dev` (other paths) | `nietzsche-s3:13909` → Garage web UI `127.0.0.1:3909` |
 | `api.bos.oisd.dev` | `wirebos:443` → WireBOS API `127.0.0.1:4000` |
-| `t3.{hypatia,seneca}.oisd.dev` | `<host>:18443` → T3 Code `127.0.0.1:3773` |
+| `t3.{hypatia,seneca,sarasate}.oisd.dev` | `<host>:18443` → T3 Code `127.0.0.1:3773` |
 | `dns.<host>.oisd.dev` | AdGuard's own TLS on `<host>:4043` |
 
-Exception: `t3.sarasate.oisd.dev` stays on plain `sarasate:3773`. Sarasate is a
-cluster node, and the Traefik pod running on it reaches the node's own tailnet
-IP without crossing `tailscale0`, so Tailscale Serve never sees the connection.
+Sarasate is a cluster node: the Traefik pod running on it reaches the node's
+own tailnet IP without crossing `tailscale0`, so Tailscale Serve never sees the
+connection. `t3.sarasate.oisd.dev` therefore goes through a Tailscale egress
+proxy (`t3code-sarasate-egress.yaml`), which dials sarasate over the tailnet
+from either node. Use the same pattern for any other Serve listener on a
+cluster node.
 
-The Serve listeners were added by hand with `tailscale serve --bg --https=<port>
-<target>` on 2026-12-03 and persist in each host's tailscaled state; re-add
-them after rebuilding a host. Check with `tailscale serve status`. Bucket credentials
+The Serve listeners are declared in `ansible/inventory/host_vars/<host>.yml`
+and applied by `ansible/playbooks/configure-tailscale-serve.yml`, which touches
+only the declared ports. Bucket credentials
 must stay in private operational configuration, never in these manifests.
 
 ## Cluster DNS
