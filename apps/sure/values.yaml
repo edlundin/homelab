@@ -47,6 +47,12 @@ rails:
 
 # Start with upstream requests and bounded headroom for a trial; tune from usage.
 web:
+  # Surge a new pod before stopping the old one, so restarts cost no downtime.
+  # The chart's `| default 1` treats a numeric 0 as unset; the string is kept.
+  strategy:
+    rollingUpdate:
+      maxUnavailable: "0"
+      maxSurge: 1
   resources:
     requests:
       cpu: 100m
