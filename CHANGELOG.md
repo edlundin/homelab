@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Add `cpa`, `navidrome`, `slskd`, `soulsync` and `wave` routes under `oisd.dev` alongside their Tailscale Ingress names. ([pending])
 - **feat**: Serve the AdGuard Home dashboards of peirce, soteria and sarasate at `dns.<host>.oisd.dev`, proxied through Traefik with verified TLS to each host's Tailscale certificate. ([pending])
 - **docs**: Document the systemd drop-in that re-adds the DoH ingress reply route whenever `tailscaled` restarts. ([pending])
 - **feat**: Back up the CLIProxyAPI and Oh My CPA volumes to S3 daily at 02:30, keeping seven, in addition to the weekly backup. ([pending])
