@@ -1,0 +1,17 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: cliproxyapi-daily-backup
+  namespace: longhorn-system
+spec:
+  concurrency: 1
+  # Offset from actual-budget-daily-backup (02:00) to avoid overlapping uploads.
+  cron: "30 2 * * *"
+  groups:
+    - cliproxyapi
+  labels: {}
+  name: cliproxyapi-daily-backup
+  parameters: {}
+  # One week of dailies; the weekly default-group job keeps older history.
+  retain: 7
+  task: backup

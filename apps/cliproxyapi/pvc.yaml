@@ -3,6 +3,12 @@ kind: PersistentVolumeClaim
 metadata:
   name: cliproxyapi-data-v2
   namespace: cliproxyapi
+  labels:
+    # PVC labels drive Longhorn's S3 backups: cliproxyapi-daily-backup and
+    # the weekly default-group job (apps/longhorn-extras).
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/default: enabled
+    recurring-job-group.longhorn.io/cliproxyapi: enabled
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:

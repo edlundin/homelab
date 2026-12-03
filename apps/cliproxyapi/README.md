@@ -67,11 +67,12 @@ including descheduler balancing. With one replica, draining its node requires a
 planned interruption and an explicit temporary adjustment of the budget. Unhealthy
 pods may still be evicted. The budget does not prevent node failures.
 The CPA PVC contains mutable `config.yaml`, OAuth credentials in `auths/`, logs and
-the plugin directory. Its `omc/` directory is the pre-split copy of Oh My CPA's data
-and is no longer used. The `oh-my-cpa-data` PVC holds Oh My CPA's SQLite data and
+the plugin directory. The `oh-my-cpa-data` PVC holds Oh My CPA's SQLite data and
 the newest pre-migration backup (older ones are pruned at pod start).
-Back up both PVCs together with the sealed credentials and the cluster's
-Sealed Secrets recovery keys. No PVC deletion or migration of 9router is included.
+Both PVCs are labelled for Longhorn's `cliproxyapi-daily-backup` (02:30, seven
+retained) and `weekly-backup` (`default` group) recurring jobs, defined in
+`apps/longhorn-extras`, which back them up to S3. Keep the sealed
+credentials and the cluster's Sealed Secrets recovery keys alongside those backups. No PVC deletion or migration of 9router is included.
 
 The init container copies `config-map.yaml` and inserts a randomly generated client
 key **only when no persisted configuration exists**. Subsequent changes belong in
