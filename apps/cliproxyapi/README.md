@@ -47,7 +47,7 @@ required to decrypt Oh My CPA's database; do not regenerate it on upgrades.
 
 ## Persistence and security
 
-The gateway, dashboard and root-redirect containers share one pod and a 2 Gi Longhorn PVC, with one replica and `Recreate`
+The gateway, dashboard and root-redirect containers share one pod and a 4 Gi Longhorn PVC pinned to its existing `Retain` PV, with one replica and `Recreate`
 rollouts. Both run as UID/GID 10001 without a Kubernetes service-account token.
 The PodDisruptionBudget preserves one healthy pod during voluntary evictions,
 including descheduler balancing. With one replica, draining its node requires a

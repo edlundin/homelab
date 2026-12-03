@@ -9,8 +9,12 @@ spec:
   accessModes:
     - ReadWriteOnce
   storageClassName: longhorn
+  # Pin the existing Retain PV so a recreated claim rebinds to the data
+  # instead of provisioning an empty volume.
+  volumeName: pvc-db6cd243-8094-4ba7-9ef1-0a5a701a9492
   resources:
     requests:
-      # Data is ~350 MB: config, auths, and the oh-my-cpa DB plus one
-      # pre-migration backup of similar size.
-      storage: 2Gi
+      # The oh-my-cpa DB is ~500 MB, and each migration writes a full
+      # encrypted copy before running; one upgrade can add several.
+      # Resize here, never on the live claim: ArgoCD cannot shrink it back.
+      storage: 4Gi

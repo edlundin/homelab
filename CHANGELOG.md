@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03
+
+- **fix**: Declare the CLIProxyAPI volume at 4 Gi and pin it to its existing Longhorn volume, so ArgoCD stops failing to shrink it and a recreated claim keeps the data. ([pending])
+
 ## 2026-11-29
 
 - **feat**: Add Tuff 1.3.0 at tuff.oisd.dev, with its worker in the same pod, a dedicated Postgres 17, sealed secrets and Longhorn volumes for the database, uploads and pre-migration backups. ([pending])
