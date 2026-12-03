@@ -111,3 +111,24 @@ spec:
           namespace: traefik
   tls:
     secretName: wildcard-tls-oisd
+---
+# Redis for clients outside the cluster (WireBOS). Traefik terminates TLS with
+# the public wildcard certificate, which it renews and reloads itself, and
+# forwards to the master over the mesh. Clients connect with
+# rediss://redis.oisd.dev:443 and must send SNI redis.oisd.dev.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: redis
+  namespace: traefik
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: HostSNI(`redis.oisd.dev`)
+      services:
+        - name: redis-master
+          namespace: redis
+          port: 6379
+  tls:
+    secretName: wildcard-tls-oisd

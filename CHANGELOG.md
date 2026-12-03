@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Serve Redis over TLS at `redis.oisd.dev:443` through Traefik for clients outside the cluster. ([pending])
 - **feat**: Require mTLS between all meshed pods, with plain TCP allowed only on Traefik's 443 (Tailscale VIP), Redis's 6379 (WireBOS) and qBittorrent's peer port. ([pending])
 - **feat**: Join Argo CD to the Istio ambient mesh, so its Redis and repo-server traffic uses mTLS. ([pending])
 - **chore**: Admit Istio ambient's HBONE port and probe address to Argo CD's pods. ([pending])
