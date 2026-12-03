@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **docs**: List every setting outside Argo CD, how it is applied, and which clients used the removed Tailscale names. ([pending])
 - **fix**: Reach T3 Code on sarasate over verified HTTPS through a Tailscale egress proxy. ([pending])
 - **feat**: Bind Garage's ports to loopback behind Tailscale Serve, and manage Serve listeners and the k3s nodes' inotify limit with Ansible. ([pending])
 - **feat**: Resolve external names over verified DNS-over-TLS (sarasate's AdGuard, then peirce and soteria) instead of plain DNS to `192.168.2.1`, and add `scripts/guarded-push.sh` and `docs/recovery.md` to revert changes that cut off `ai.oisd.dev`. ([pending])

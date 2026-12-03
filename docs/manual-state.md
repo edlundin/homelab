@@ -1,0 +1,46 @@
+# State outside Argo CD
+
+Argo CD reconciles everything under `apps/`. This page lists what it does not,
+where each piece is declared, and how to reapply it. Recovering the AI path is
+covered in [recovery.md](recovery.md).
+
+## Automated with Ansible
+
+Run from `ansible/` (the pipx install is broken; `uvx` works):
+
+```sh
+uvx --from ansible-core ansible-playbook -i inventory/inventory.ini playbooks/<playbook>.yml
+```
+
+| What | Declared in | Playbook |
+| --- | --- | --- |
+| Tailscale Serve HTTPS listeners on nietzsche (Proxmox), nietzsche-s3 (Garage S3 and web UI), wirebos (API), hypatia, seneca and sarasate (T3 Code) | `inventory/host_vars/<host>.yml` | `configure-tailscale-serve.yml` (touches only the declared ports) |
+| `fs.inotify.max_user_instances = 1024` for istio-cni | `configure-k3s-nodes.yml` | same; add `-K` for sarasate's sudo |
+| Garage published on `127.0.0.1` only, image `v2.5.0` | `compositions/s3/garage/docker-compose.yml.j2` | `deploy-nietzsche-s3.yml` (stops the stack first: S3 is down for the restart) |
+
+The Serve listeners and the Garage binding depend on each other: Garage is no
+longer reachable on its own ports, so a host rebuilt without its Serve
+listeners loses the routes in `apps/traefik-extras/external-endpoints/` and
+Longhorn's backup target.
+
+## Manual, documented
+
+| What | Where | Notes |
+| --- | --- | --- |
+| T3 Code listening on the LAN (`0.0.0.0:3773`) | each host's T3 settings | Serve now proxies to `127.0.0.1:3773` on all three hosts, so LAN access can go: `t3 up --no-lan --yes` on seneca and sarasate, and the desktop app's network setting on hypatia. This restarts T3 and stops running agent turns. |
+| Atuin AI endpoint `https://atuin-ai.oisd.dev` | `~/.config/atuin/config.toml` on hypatia (dotfiles repo, untracked), seneca, sarasate | Previous files kept as `config.toml.bak-20261203` on seneca and sarasate. |
+| Garage live compose file | `/opt/oisd/s3/docker-compose.yml` on nietzsche-s3 | Edited to match the template on 2026-12-03; previous file `docker-compose.yml.bak-20261203`. |
+| SoulSync Spotify redirect URI | Spotify developer dashboard, SoulSync settings | `https://soulsync.oisd.dev/callback`. |
+| Tailnet policy | Tailscale admin console | The operator's `tag:k8s` proxies must reach `sarasate:18443` (T3 egress proxy) and advertise the `k3s-cluster-ha` Service. |
+| AdGuard TLS certificates (DoT for CoreDNS, `dns.<host>.oisd.dev`) | AdGuard on sarasate, peirce, soteria | CoreDNS and Traefik verify the `<host>.ison-mirfak.ts.net` names, so an expired AdGuard certificate breaks cluster DNS (falls through to the next AdGuard) and those routes. |
+| WireBOS host services on the LAN | wirebos LXC, Docker Compose | Left as is: home-automation devices on the LAN use them. |
+
+## Clients that used the removed `*.ison-mirfak.ts.net` app names
+
+The Tailscale Ingresses for `ai`, `cpa`, `atuin`, `atuin-ai`, `budget`,
+`gatus`, `pulse`, `sure`, `torrent`, `navidrome`, `slskd`, `soulsync`, `wave`
+and the `wirebos-redis` Service no longer exist. Any client still pointing at
+them must use `https://<name>.oisd.dev` instead (`torrent.oisd.dev` for
+qBittorrent, `rediss://redis.oisd.dev:443` for Redis). Checked and updated:
+hypatia, seneca and sarasate (Atuin, Pi). Not checked: phones and other
+devices (browser bookmarks, Subsonic/Navidrome apps, Actual Budget, Sure).
