@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Join Argo CD to the Istio ambient mesh, so its Redis and repo-server traffic uses mTLS. ([pending])
 - **chore**: Admit Istio ambient's HBONE port and probe address to Argo CD's pods. ([pending])
 - **feat**: Join CLIProxyAPI and Oh My CPA to the Istio ambient mesh. ([pending])
 - **feat**: Join Traefik to the Istio ambient mesh, so its connections to meshed backends use mTLS. ([pending])
