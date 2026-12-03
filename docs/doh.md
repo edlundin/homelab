@@ -7,8 +7,11 @@ clients over Tailscale. Their DoH, DoT and dashboard ports listen on the
 `https://doh.oisd.dev/dns-query/<ClientID>`, served by an OCI Always Free
 Network Load Balancer (public IP 88.96.55.143) in front of both VMs. The VMs'
 own public IPs do not accept 443. Caddy also answers to a per-host name, for
-testing one backend over Tailscale or from inside the VCN (these names have no
-public DNS record; use `curl --resolve`):
+testing one backend over Tailscale or from inside the VCN. Inside the tailnet
+these names resolve, through the `*.oisd.dev` wildcard, to the cluster's
+Traefik, which serves the full AdGuard dashboard there (see
+[Dashboards through Traefik](#dashboards-through-traefik)). To reach Caddy
+instead, use `curl --resolve`:
 
 | Host    | Per-host name          | Private IP | Tailscale IP    |
 | ------- | ---------------------- | ---------- | --------------- |
@@ -177,6 +180,17 @@ AdGuard's web address must include loopback for this upstream. Both VMs use
 `http.address: 0.0.0.0:8080`, with `tls.port_https: 4043`. Stop AdGuard Home
 before editing `/opt/AdGuardHome/AdGuardHome.yaml`, because it rewrites the
 file on shutdown.
+
+## Dashboards through Traefik
+
+`https://dns.{peirce,soteria,sarasate}.oisd.dev` proxy to each host's AdGuard
+on `<host>.ison-mirfak.ts.net:4043`
+(`apps/traefik-extras/external-endpoints/adguard.yaml`). Traefik verifies
+AdGuard's own Tailscale certificate through a per-host `ServersTransport`
+whose `serverName` is the `ts.net` name, so both hops are verified TLS. The
+certificate for the peirce and soteria names is `tls-dns-hosts-oisd` in the
+`traefik` namespace; sarasate uses `wildcard-tls-sarasate-oisd`. Anyone who
+can reach the Traefik VIP can reach the login page.
 
 ## Configuration sync
 

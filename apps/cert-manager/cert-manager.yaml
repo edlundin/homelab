@@ -92,6 +92,23 @@ spec:
     - "*.seneca.oisd.dev"
 
 ---
+# AdGuard Home dashboards on peirce and soteria (dns.<host>.oisd.dev). The
+# VMs' own *.<host>.oisd.dev certificates stay on the VMs; this one is Traefik's.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dns-hosts-oisd-cert
+  namespace: traefik
+spec:
+  secretName: tls-dns-hosts-oisd
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "dns.peirce.oisd.dev"
+    - "dns.soteria.oisd.dev"
+
+---
 # ClusterIssuer for Let's Encrypt production with Cloudflare DNS
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
@@ -120,6 +137,8 @@ spec:
             - "*.hypatia.oisd.dev"
             - "*.sarasate.oisd.dev"
             - "*.seneca.oisd.dev"
+            - "dns.peirce.oisd.dev"
+            - "dns.soteria.oisd.dev"
 
 ---
 # ClusterIssuer for Let's Encrypt staging (for testing)
@@ -150,3 +169,5 @@ spec:
             - "*.hypatia.oisd.dev"
             - "*.sarasate.oisd.dev"
             - "*.seneca.oisd.dev"
+            - "dns.peirce.oisd.dev"
+            - "dns.soteria.oisd.dev"
