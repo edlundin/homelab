@@ -39,12 +39,15 @@ kind: Service
 metadata:
   name: t3code-sarasate
   namespace: traefik
+  # Sarasate is a cluster node: the Traefik pod on it reaches the node's own
+  # tailnet IP without crossing tailscale0, so Tailscale Serve never sees the
+  # connection. Plain 3773 stays; that hop is local or WireGuard-encrypted.
 spec:
   type: ExternalName
   externalName: sarasate.ison-mirfak.ts.net
   ports:
-    - name: https
-      port: 18443
+    - name: http
+      port: 3773
       protocol: TCP
 ---
 apiVersion: traefik.io/v1alpha1
@@ -60,9 +63,8 @@ spec:
       kind: Rule
       services:
         - name: t3code-sarasate
-          port: 18443
-          scheme: https
-          serversTransport: tailnet-sarasate
+          port: 3773
+          scheme: http
   tls:
     secretName: wildcard-tls-sarasate-oisd
 ---
