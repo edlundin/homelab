@@ -1,0 +1,78 @@
+# Istio in ambient mode: mTLS between meshed pods without sidecars.
+# Namespaces join with the label istio.io/dataplane-mode=ambient; running pods
+# are captured in place, without a restart. See apps/istio/README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: ghcr.io/istio/release/charts
+      chart: base
+      targetRevision: 1.32.1
+    - repoURL: ghcr.io/istio/release/charts
+      chart: istiod
+      targetRevision: 1.32.1
+      helm:
+        releaseName: istiod
+        values: |
+          profile: ambient
+          # Two replicas, one per node, so the default PDB (minAvailable 1)
+          # never blocks a node drain.
+          pilot:
+            autoscaleEnabled: false
+            replicaCount: 2
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+    - repoURL: ghcr.io/istio/release/charts
+      chart: cni
+      targetRevision: 1.32.1
+      helm:
+        releaseName: istio-cni
+        values: |
+          profile: ambient
+          # k3s keeps its CNI config and binaries under /var/lib/rancher/k3s
+          # (checked on both nodes: 10-flannel.conflist, data/cni).
+          global:
+            platform: k3s
+    - repoURL: ghcr.io/istio/release/charts
+      chart: ztunnel
+      targetRevision: 1.32.1
+      helm:
+        releaseName: ztunnel
+        values: |
+          profile: ambient
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-system
+  # istiod fills in webhook CA bundles and switches failurePolicy at runtime.
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.failurePolicy
+        - .webhooks[]?.clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
