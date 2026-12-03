@@ -5,6 +5,21 @@ pods with mTLS, without sidecars. `ztunnel` (a DaemonSet) carries pod traffic
 over HBONE on port 15008; `istio-cni` sets up the redirection inside each
 pod's network namespace. Charts come from `oci://ghcr.io/istio/release/charts`.
 
+## Node requirements
+
+- The running kernel's netfilter modules must be loadable, in particular
+  `xt_socket` and `xt_owner`. After an Arch kernel upgrade without a reboot
+  they are gone, and istio-cni fails with `unknown option "--socket-exists"`.
+- `fs.inotify.max_user_instances` must be well above Debian's default of 128,
+  or istio-cni fails with `couldn't initialize inotify: too many open files`.
+  Spinoza has `1024` in `/etc/sysctl.d/90-inotify.conf`, set by hand on
+  2026-12-03; the Terraform cloud-init does not include it, so re-apply it
+  after rebuilding the VM.
+
+While istio-cni is unhealthy on a node, pods outside the mesh still start there
+(checked on both nodes), but meshed pods cannot. Do not join a namespace until
+`istio-cni-node` and `ztunnel` are ready on every node.
+
 ## Joining a namespace
 
 Label the namespace `istio.io/dataplane-mode: ambient` (in its

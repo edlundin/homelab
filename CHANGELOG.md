@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **docs**: Document Istio's node requirements (loadable `xt_socket`/`xt_owner`, inotify instances) and spinoza's hand-set inotify limit. ([pending])
 - **fix**: Stop exposing plain HTTP (port 80) on the `k3s-cluster-ha` and legacy `k3s-cluster` Tailscale endpoints. ([pending])
 - **feat**: Install Istio 1.32.1 in ambient mode (istiod, istio-cni for k3s, ztunnel), with no namespace in the mesh yet. ([pending])
 - **chore**: Allow Istio ambient's HBONE port (15008) and probe address (169.254.7.127) in every NetworkPolicy, including Postgres and Redis, ahead of joining namespaces to the mesh. ([pending])
