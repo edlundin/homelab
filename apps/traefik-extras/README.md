@@ -43,8 +43,13 @@ must stay in private operational configuration, never in these manifests.
 
 ## Cluster DNS
 
-CoreDNS forwards external queries directly to AdGuard at `192.168.2.1`, avoiding
-intermittent `SERVFAIL` responses from the node's Tailscale resolver. The
+CoreDNS forwards external queries to AdGuard over DNS-over-TLS (port 853),
+avoiding intermittent `SERVFAIL` responses from the node's Tailscale resolver.
+It tries sarasate (`192.168.2.1`) first, then peirce and soteria over the
+tailnet, and verifies each AdGuard's `<host>.ison-mirfak.ts.net` certificate
+(`tls://IP%servername`, supported since CoreDNS 1.14 here). CoreDNS cannot
+forward over DNS-over-HTTPS. CLIProxyAPI needs this to reach its providers, so
+push CoreDNS changes with `scripts/guarded-push.sh`. The
 `ison-mirfak.ts.net` zone still uses `100.100.100.100` through
 `coredns-custom.yaml`. No public DNS resolver is configured in CoreDNS.
 

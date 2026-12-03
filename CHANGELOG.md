@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Resolve external names over verified DNS-over-TLS (sarasate's AdGuard, then peirce and soteria) instead of plain DNS to `192.168.2.1`, and add `scripts/guarded-push.sh` and `docs/recovery.md` to revert changes that cut off `ai.oisd.dev`. ([pending])
 - **docs**: Document the Tailscale Serve listeners behind each tailnet route and Longhorn's HTTPS backup endpoint. ([pending])
 - **fix**: Send Longhorn backups to Garage over HTTPS (`https://nietzsche-s3.ison-mirfak.ts.net`) instead of plain HTTP on port 3900. ([pending])
 - **fix**: Reach Proxmox, Garage (S3 API and web UI), WireBOS and T3 Code over HTTPS with verified `ts.net` certificates through each host's Tailscale Serve, and remove the `insecureSkipVerify` transport. ([pending])

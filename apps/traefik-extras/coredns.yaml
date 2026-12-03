@@ -20,8 +20,14 @@ data:
           fallthrough
         }
         prometheus :9153
-        # Use AdGuard directly; the node's Tailscale resolver can return SERVFAIL.
-        forward . 192.168.2.1
+        # AdGuard over DNS-over-TLS, verified against each host's ts.net
+        # certificate (tls://IP%servername). Sarasate on the LAN first; peirce
+        # and soteria over the tailnet only when it fails health checks. The
+        # node's Tailscale resolver is avoided: it can return SERVFAIL.
+        forward . tls://192.168.2.1%sarasate.ison-mirfak.ts.net tls://100.64.26.122%peirce.ison-mirfak.ts.net tls://100.101.130.116%soteria.ison-mirfak.ts.net {
+          policy sequential
+          health_check 5s
+        }
         cache 30
         loop
         reload
