@@ -29,7 +29,7 @@ host that verifies that name. Nothing uses `insecureSkipVerify`.
 | `s3.oisd.dev` (`/wirebos-core`) | `nietzsche-s3:443` → Garage S3 `127.0.0.1:3900` |
 | `s3.oisd.dev` (other paths) | `nietzsche-s3:13909` → Garage web UI `127.0.0.1:3909` |
 | `api.bos.oisd.dev` | `wirebos:443` → WireBOS API `127.0.0.1:4000` |
-| `t3.{hypatia,seneca,sarasate}.oisd.dev` | `<host>:18443` → T3 Code `127.0.0.1:3773` |
+| `t3.{hypatia,seneca,sarasate,tour}.oisd.dev` | `<host>:18443` → T3 Code `127.0.0.1:3773` (tour: Windows, Serve set up by hand) |
 | `dns.<host>.oisd.dev` | AdGuard's own TLS on `<host>:4043` |
 
 Sarasate is a cluster node: the Traefik pod running on it reaches the node's

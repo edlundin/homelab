@@ -27,7 +27,8 @@ Longhorn's backup target.
 
 | What | Where | Notes |
 | --- | --- | --- |
-| T3 Code listening on the LAN (`0.0.0.0:3773`) | each host's T3 settings | Serve now proxies to `127.0.0.1:3773` on all three hosts, so LAN access can go: `t3 up --no-lan --yes` on seneca and sarasate, and the desktop app's network setting on hypatia. This restarts T3 and stops running agent turns. |
+| T3 Code LAN access | each host's T3 settings | Off (`t3 up --no-lan --yes`, 2026-12-03): T3 listens on `127.0.0.1:3773` only, behind Tailscale Serve on `:18443`. |
+| T3 environment links | `t3 environment list` on each host | hypatia, sarasate and seneca link each other at `https://t3.<host>.oisd.dev`, with `https://<host>.ison-mirfak.ts.net:18443` as second address. Links to and from tour still use the `ts.net` address; re-link them once tour is online (below). |
 | Atuin AI endpoint `https://atuin-ai.oisd.dev` | `~/.config/atuin/config.toml` on hypatia (dotfiles repo, untracked), seneca, sarasate | Previous files kept as `config.toml.bak-20261203` on seneca and sarasate. |
 | Garage live compose file | `/opt/oisd/s3/docker-compose.yml` on nietzsche-s3 | Edited to match the template on 2026-12-03; previous file `docker-compose.yml.bak-20261203`. |
 | SoulSync Spotify redirect URI | Spotify developer dashboard, SoulSync settings | `https://soulsync.oisd.dev/callback`. |
@@ -44,3 +45,22 @@ them must use `https://<name>.oisd.dev` instead (`torrent.oisd.dev` for
 qBittorrent, `rediss://redis.oisd.dev:443` for Redis). Checked and updated:
 hypatia, seneca and sarasate (Atuin, Pi). Not checked: phones and other
 devices (browser bookmarks, Subsonic/Navidrome apps, Actual Budget, Sure).
+
+## Re-linking a T3 environment at its oisd.dev address
+
+T3 refuses to change a linked environment's address, so unlink and link again
+with a fresh pairing code from the target (`t3 pair` prints `Token: <code>`,
+valid 5 minutes by default):
+
+```sh
+# on the target host
+t3 pair --ttl 3m --label <from-host>
+# on the host that links to it
+t3 environment unlink <environment-id>
+t3 environment link https://t3.<to>.oisd.dev \
+  --url https://<to>.ison-mirfak.ts.net:18443 \
+  --pairing-code <code> --access full-access
+```
+
+Unlinking ends that link's session on the target; agents running through it
+lose access until the new link exists.

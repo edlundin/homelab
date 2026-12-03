@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Add `t3.tour.oisd.dev` for T3 Code on tour, with its own wildcard certificate and verified TLS to tour's Tailscale Serve. ([pending])
 - **docs**: List every setting outside Argo CD, how it is applied, and which clients used the removed Tailscale names. ([pending])
 - **fix**: Reach T3 Code on sarasate over verified HTTPS through a Tailscale egress proxy. ([pending])
 - **feat**: Bind Garage's ports to loopback behind Tailscale Serve, and manage Serve listeners and the k3s nodes' inotify limit with Ansible. ([pending])

@@ -82,3 +82,13 @@ metadata:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
   serverName: soteria.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-tour
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: tour.ison-mirfak.ts.net

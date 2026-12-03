@@ -92,6 +92,21 @@ spec:
     - "*.seneca.oisd.dev"
 
 ---
+# Certificate for per-host services under tour.oisd.dev (T3 Code)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-tour-oisd-cert
+  namespace: traefik
+spec:
+  secretName: wildcard-tls-tour-oisd
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "*.tour.oisd.dev"
+
+---
 # AdGuard Home dashboards on peirce and soteria (dns.<host>.oisd.dev). The
 # VMs' own *.<host>.oisd.dev certificates stay on the VMs; this one is Traefik's.
 apiVersion: cert-manager.io/v1
@@ -137,6 +152,7 @@ spec:
             - "*.hypatia.oisd.dev"
             - "*.sarasate.oisd.dev"
             - "*.seneca.oisd.dev"
+            - "*.tour.oisd.dev"
             - "dns.peirce.oisd.dev"
             - "dns.soteria.oisd.dev"
 
@@ -169,5 +185,6 @@ spec:
             - "*.hypatia.oisd.dev"
             - "*.sarasate.oisd.dev"
             - "*.seneca.oisd.dev"
+            - "*.tour.oisd.dev"
             - "dns.peirce.oisd.dev"
             - "dns.soteria.oisd.dev"
