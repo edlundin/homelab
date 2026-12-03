@@ -1,0 +1,84 @@
+# One ServersTransport per tailnet host. Each host serves HTTPS with its own
+# Let's Encrypt certificate for <host>.ison-mirfak.ts.net (Tailscale Serve, or
+# AdGuard's own TLS), so Traefik verifies that name; the client-facing
+# oisd.dev name differs.
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-nietzsche
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: nietzsche.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-nietzsche-s3
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: nietzsche-s3.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-wirebos
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: wirebos.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-hypatia
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: hypatia.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-sarasate
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: sarasate.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-seneca
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: seneca.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-peirce
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: peirce.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: tailnet-soteria
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: soteria.ison-mirfak.ts.net

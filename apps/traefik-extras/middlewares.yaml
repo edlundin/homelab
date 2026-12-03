@@ -19,16 +19,6 @@ spec:
       X-Forwarded-Proto: "https"
 
 ---
-# Middleware for internal services with self-signed certificates
-apiVersion: traefik.io/v1alpha1
-kind: ServersTransport
-metadata:
-  name: insecure-transport
-  namespace: traefik
-spec:
-  insecureSkipVerify: true
-
----
 # Middleware chain combining security features
 apiVersion: traefik.io/v1alpha1
 kind: Middleware

@@ -1,6 +1,7 @@
 # AdGuard Home dashboards on the DNS hosts, reached over the tailnet.
 # AdGuard serves HTTPS on :4043 with the host's own *.ison-mirfak.ts.net
-# certificate, so each ServersTransport verifies that name instead of the
+# certificate; the host's tailnet-<host> ServersTransport
+# (tailnet-transports.yaml) verifies that name instead of the
 # dns.<host>.oisd.dev name the client used. AdGuard accepts the oisd.dev Host
 # header and redirects with relative paths.
 apiVersion: v1
@@ -15,14 +16,6 @@ spec:
     - name: https
       protocol: TCP
       port: 4043
----
-apiVersion: traefik.io/v1alpha1
-kind: ServersTransport
-metadata:
-  name: peirce-adguard
-  namespace: traefik
-spec:
-  serverName: peirce.ison-mirfak.ts.net
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -46,7 +39,7 @@ spec:
         - name: peirce-adguard-external
           port: 4043
           scheme: https
-          serversTransport: peirce-adguard
+          serversTransport: tailnet-peirce
       middlewares:
         - name: default-chain
           namespace: traefik
@@ -65,14 +58,6 @@ spec:
     - name: https
       protocol: TCP
       port: 4043
----
-apiVersion: traefik.io/v1alpha1
-kind: ServersTransport
-metadata:
-  name: soteria-adguard
-  namespace: traefik
-spec:
-  serverName: soteria.ison-mirfak.ts.net
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -96,7 +81,7 @@ spec:
         - name: soteria-adguard-external
           port: 4043
           scheme: https
-          serversTransport: soteria-adguard
+          serversTransport: tailnet-soteria
       middlewares:
         - name: default-chain
           namespace: traefik
@@ -115,14 +100,6 @@ spec:
     - name: https
       protocol: TCP
       port: 4043
----
-apiVersion: traefik.io/v1alpha1
-kind: ServersTransport
-metadata:
-  name: sarasate-adguard
-  namespace: traefik
-spec:
-  serverName: sarasate.ison-mirfak.ts.net
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -146,7 +123,7 @@ spec:
         - name: sarasate-adguard-external
           port: 4043
           scheme: https
-          serversTransport: sarasate-adguard
+          serversTransport: tailnet-sarasate
       middlewares:
         - name: default-chain
           namespace: traefik

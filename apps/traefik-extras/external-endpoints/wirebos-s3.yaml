@@ -8,7 +8,7 @@ spec:
   externalName: nietzsche-s3.ison-mirfak.ts.net
   ports:
     - name: s3
-      port: 3900
+      port: 443
       protocol: TCP
 ---
 apiVersion: traefik.io/v1alpha1
@@ -35,7 +35,8 @@ spec:
       kind: Rule
       services:
         - name: wirebos-s3-external
-          port: 3900
-          scheme: http
+          port: 443
+          scheme: https
+          serversTransport: tailnet-nietzsche-s3
   tls:
     secretName: wildcard-tls-oisd
