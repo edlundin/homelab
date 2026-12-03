@@ -45,10 +45,6 @@ spec:
   type: LoadBalancer
   loadBalancerClass: tailscale
   ports:
-    - name: web
-      port: 80
-      targetPort: web
-      protocol: TCP
     - name: websecure
       port: 443
       targetPort: websecure
