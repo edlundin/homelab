@@ -1,0 +1,20 @@
+# Sarasate is a cluster node: a Traefik pod on it reaches the node's own
+# tailnet IP without crossing tailscale0, so Tailscale Serve never sees the
+# connection. This Tailscale egress proxy dials sarasate over the tailnet
+# instead, from any node; TLS still runs from Traefik to sarasate's Serve.
+apiVersion: v1
+kind: Service
+metadata:
+  name: t3code-sarasate-tailnet
+  namespace: traefik
+  annotations:
+    tailscale.com/tailnet-fqdn: sarasate.ison-mirfak.ts.net
+spec:
+  type: ExternalName
+  # The operator rewrites this to its egress proxy Service (ignored in
+  # application.yaml).
+  externalName: placeholder
+  ports:
+    - name: https
+      port: 18443
+      protocol: TCP

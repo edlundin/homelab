@@ -26,6 +26,13 @@ spec:
       namespace: kube-system
       jsonPointers:
         - /data/NodeHosts
+    # The Tailscale operator points egress Services at its proxy.
+    - group: ""
+      kind: Service
+      name: t3code-sarasate-tailnet
+      namespace: traefik
+      jsonPointers:
+        - /spec/externalName
   syncPolicy:
     automated:
       prune: true
