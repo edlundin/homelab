@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Join CLIProxyAPI and Oh My CPA to the Istio ambient mesh. ([pending])
 - **feat**: Join Traefik to the Istio ambient mesh, so its connections to meshed backends use mTLS. ([pending])
 - **fix**: Roll Sure's web pod with a surge, so restarts no longer take it offline. ([pending])
 - **feat**: Join actual-budget, atuin, sure, postgres and redis to the Istio ambient mesh. ([pending])
