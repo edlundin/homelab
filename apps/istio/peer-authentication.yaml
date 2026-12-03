@@ -1,0 +1,71 @@
+# Mesh-wide STRICT mTLS: meshed pods accept only HBONE from other meshed pods.
+# Kubelet probes are unaffected (ambient SNATs them past ztunnel). The
+# exceptions below cover the few clients that cannot join the mesh; each is
+# limited to one port of one workload. Exceptions sync first (wave 0), so no
+# port is ever strict before its exception exists.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: istio-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  mtls:
+    mode: STRICT
+---
+# Tailscale's VIP proxies (tailscale-system, not meshed) forward clients' TLS
+# to websecure as raw TCP; TLS still ends in Traefik.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: traefik-websecure
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "443":
+      mode: PERMISSIVE
+---
+# The wirebos-redis Tailscale Service (not meshed) reaches Redis directly.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: redis-tailscale
+  namespace: redis
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+      app.kubernetes.io/component: master
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "6379":
+      mode: PERMISSIVE
+---
+# BitTorrent peers connect from the internet through hostPort 6881.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: qbittorrent-peers
+  namespace: qbittorrent
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: qbittorrent
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "6881":
+      mode: PERMISSIVE

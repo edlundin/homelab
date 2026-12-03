@@ -39,8 +39,27 @@ without a restart.
 `kube-system`, `longhorn-system`, `tailscale-system`, `cert-manager`,
 `external-secrets`, `istio-system` and `system-upgrade` stay out: they hold
 API-server webhooks, host-level agents or the Tailscale proxies, which cannot
-join. Pods outside the mesh still reach meshed pods over plain TCP unless the
-destination's `PeerAuthentication` is `STRICT`.
+join.
+
+## STRICT mTLS
+
+`peer-authentication.yaml` makes mTLS mandatory mesh-wide: a meshed pod
+refuses plain TCP from anything outside the mesh. Kubelet probes still work.
+The only plain-TCP exceptions, each one port of one workload:
+
+| Workload | Port | Client outside the mesh |
+| --- | --- | --- |
+| Traefik | 443 | Tailscale VIP proxies, forwarding the client's TLS |
+| Redis master | 6379 | `wirebos-redis` Tailscale Service |
+| qBittorrent | 6881 | BitTorrent peers through the hostPort |
+
+A new client outside the mesh fails with a connection reset; ztunnel logs it
+as an inbound connection rejected by policy. Add a port-level exception only
+for a client that cannot join the mesh.
+
+A namespace joining the mesh affects new connections only. Long-lived
+connections opened before (database pools, keep-alives) stay outside the
+tunnel until they reconnect; restart the client to force it.
 
 ## Checks
 
