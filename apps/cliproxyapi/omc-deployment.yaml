@@ -6,7 +6,7 @@ metadata:
 spec:
   # Separate from CPA so dashboard crashes, migrations, upgrades or a full
   # volume never take the inference gateway out of its Service.
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
