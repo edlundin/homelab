@@ -12,9 +12,9 @@ pod's network namespace. Charts come from `oci://ghcr.io/istio/release/charts`.
   they are gone, and istio-cni fails with `unknown option "--socket-exists"`.
 - `fs.inotify.max_user_instances` must be well above Debian's default of 128,
   or istio-cni fails with `couldn't initialize inotify: too many open files`.
-  Spinoza has `1024` in `/etc/sysctl.d/90-inotify.conf`, set by hand on
-  2026-12-03; the Terraform cloud-init does not include it, so re-apply it
-  after rebuilding the VM.
+  `ansible/playbooks/configure-k3s-nodes.yml` writes `1024` to
+  `/etc/sysctl.d/90-inotify.conf`; run it after rebuilding a node (the
+  Terraform cloud-init does not include it).
 
 While istio-cni is unhealthy on a node, pods outside the mesh still start there
 (checked on both nodes), but meshed pods cannot. Do not join a namespace until

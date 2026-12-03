@@ -1,0 +1,26 @@
+---
+# configure-k3s-nodes.yml - Host settings the cluster's workloads depend on.
+# Usage: ansible-playbook -i inventory/inventory.ini playbooks/configure-k3s-nodes.yml
+# Sarasate's sudo asks for a password: add -K, or limit with -l spinoza.
+
+- name: Configure k3s nodes
+  hosts: k3s_nodes
+  gather_facts: false
+  become: true
+  tasks:
+    # istio-cni and ztunnel each hold inotify instances; Debian's default of
+    # 128 ran out on spinoza (istio-cni: "couldn't initialize inotify: too many
+    # open files"). Arch already defaults to 1024.
+    - name: Raise the inotify instance limit
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-inotify.conf
+        content: |
+          # istio-cni and ztunnel need inotify instances (apps/istio/README.md).
+          fs.inotify.max_user_instances = 1024
+        mode: "0644"
+      register: inotify_conf
+
+    - name: Load the sysctl setting
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/90-inotify.conf
+      when: inotify_conf.changed
+      changed_when: true

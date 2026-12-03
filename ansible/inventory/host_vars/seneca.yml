@@ -1,0 +1,4 @@
+---
+tailscale_serve:
+  - port: 18443
+    target: http://127.0.0.1:3773   # T3 Code (t3.seneca.oisd.dev)

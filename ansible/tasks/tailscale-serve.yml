@@ -1,0 +1,36 @@
+---
+# tailscale-serve.yml - Declare Tailscale Serve HTTPS listeners on a host.
+# Each entry terminates TLS on <port> with the host's
+# <host>.ison-mirfak.ts.net certificate and proxies to <target> (a loopback
+# service). Only the listed ports are touched; other Serve entries stay.
+#
+# Variables (host_vars):
+#   tailscale_serve:
+#     - port: 443
+#       target: http://127.0.0.1:3900
+#
+# Serve needs root or the Tailscale operator user (`tailscale set --operator`).
+
+- name: Read the current Serve configuration
+  ansible.builtin.command: tailscale serve status --json
+  register: tailscale_serve_status
+  changed_when: false
+  check_mode: false
+
+- name: Read this node's MagicDNS name
+  ansible.builtin.command: tailscale status --self --json
+  register: tailscale_self
+  changed_when: false
+  check_mode: false
+
+- name: Configure Serve listeners that differ
+  vars:
+    serve_web: "{{ (tailscale_serve_status.stdout | from_json).Web | default({}) }}"
+    serve_fqdn: "{{ (tailscale_self.stdout | from_json).Self.DNSName | regex_replace('\\.$', '') }}"
+    serve_current: "{{ serve_web[serve_fqdn ~ ':' ~ item.port].Handlers['/'].Proxy | default('') }}"
+  when: serve_current != item.target
+  ansible.builtin.command: tailscale serve --bg --https={{ item.port }} {{ item.target }}
+  loop: "{{ tailscale_serve }}"
+  loop_control:
+    label: "{{ item.port }} -> {{ item.target }}"
+  changed_when: true

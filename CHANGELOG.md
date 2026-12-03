@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Bind Garage's ports to loopback behind Tailscale Serve, and manage Serve listeners and the k3s nodes' inotify limit with Ansible. ([pending])
 - **feat**: Resolve external names over verified DNS-over-TLS (sarasate's AdGuard, then peirce and soteria) instead of plain DNS to `192.168.2.1`, and add `scripts/guarded-push.sh` and `docs/recovery.md` to revert changes that cut off `ai.oisd.dev`. ([pending])
 - **docs**: Document the Tailscale Serve listeners behind each tailnet route and Longhorn's HTTPS backup endpoint. ([pending])
 - **fix**: Send Longhorn backups to Garage over HTTPS (`https://nietzsche-s3.ison-mirfak.ts.net`) instead of plain HTTP on port 3900. ([pending])

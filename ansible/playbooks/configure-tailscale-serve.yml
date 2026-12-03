@@ -1,0 +1,12 @@
+---
+# configure-tailscale-serve.yml - HTTPS listeners that Traefik verifies
+# (apps/traefik-extras/external-endpoints/tailnet-transports.yaml).
+# Usage: ansible-playbook -i inventory/inventory.ini playbooks/configure-tailscale-serve.yml
+# Hosts and listeners are declared in inventory/host_vars/<host>.yml.
+
+- name: Configure Tailscale Serve listeners
+  hosts: tailscale_serve
+  gather_facts: false
+  tasks:
+    - name: Apply the declared listeners
+      ansible.builtin.include_tasks: ../tasks/tailscale-serve.yml

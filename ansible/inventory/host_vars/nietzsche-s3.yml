@@ -1,0 +1,7 @@
+---
+# Garage publishes its ports on 127.0.0.1 only.
+tailscale_serve:
+  - port: 443
+    target: http://127.0.0.1:3900   # S3 API (Longhorn backups, s3.oisd.dev/wirebos-core)
+  - port: 13909
+    target: http://127.0.0.1:3909   # Garage web UI (s3.oisd.dev)

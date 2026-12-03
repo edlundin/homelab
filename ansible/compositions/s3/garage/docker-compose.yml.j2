@@ -1,13 +1,15 @@
 services:
   garage:
-    image: dxflrs/garage:v2.1.0
+    image: dxflrs/garage:v2.5.0
     container_name: garage
     restart: unless-stopped
     ports:
-      - "3900:3900" # S3 API
-      - "3901:3901" # RPC endpoint
+      # Loopback only: Tailscale Serve terminates HTTPS on :443 (S3) and
+      # :13909 (web UI) and proxies here; nothing listens on the LAN.
+      - "127.0.0.1:3900:3900" # S3 API
+      - "127.0.0.1:3901:3901" # RPC endpoint (single node, no peers)
       # - "3902:3902" # S3 Web
-      - "3903:3903" # Admin console
+      - "127.0.0.1:3903:3903" # Admin API
     environment:
       RUST_LOG: garage=info
     volumes:
@@ -26,4 +28,4 @@ services:
     volumes:
       - ./data/garage/garage.toml:/etc/garage.toml:ro
     ports:
-      - "3909:3909"
+      - "127.0.0.1:3909:3909"

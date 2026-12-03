@@ -1,0 +1,5 @@
+---
+# Proxmox web UI; pveproxy keeps its self-signed certificate on loopback.
+tailscale_serve:
+  - port: 18006
+    target: https+insecure://127.0.0.1:8006
