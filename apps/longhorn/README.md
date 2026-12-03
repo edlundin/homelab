@@ -55,7 +55,7 @@ kubectl get pods -n longhorn-system
 The deployment automatically configures Garage as the backup target via:
 - **Backup Target**: `s3://homelab-backups@garage/`
 - **Credentials**: Managed via sealed secrets referencing Garage admin credentials
-- **Endpoint**: Internal cluster service `garage-s3-api.garage.svc.cluster.local:3900`
+- **Endpoint**: `https://nietzsche-s3.ison-mirfak.ts.net` (Tailscale Serve in front of Garage on nietzsche-s3, in the sealed `longhorn-backup-secret`)
 
 ### 4. Initialize Backup Bucket
 
@@ -182,7 +182,7 @@ kubectl get backups.longhorn.io -n longhorn-system
 kubectl exec -n garage garage-0 -- /garage bucket list homelab-backups
 
 # Test backup connectivity
-kubectl exec -n longhorn-system deployment/longhorn-ui -- curl -I http://garage-s3-api.garage.svc.cluster.local:3900
+kubectl -n longhorn-system get backuptarget default -o jsonpath='{.status.available}'
 ```
 
 ### Performance Monitoring

@@ -11,9 +11,34 @@ This application contains additional Traefik resources that are not part of the 
 These are deployed as a separate application to avoid conflicts with the multi-source Helm deployment.
 
 `external-endpoints/wirebos-s3.yaml` routes only `/wirebos-core` and its child
-paths on `https://s3.oisd.dev` to Garage's S3 API on port 3900. WireBOS uses
-path-style signing, bucket `wirebos-core`, and region `garage`. The existing
-Garage web UI remains on port 3909 for every other path. Bucket credentials
+paths on `https://s3.oisd.dev` to Garage's S3 API. WireBOS uses path-style
+signing, bucket `wirebos-core`, and region `garage`. The Garage web UI serves
+every other path.
+
+## Tailnet backends
+
+Backends outside the cluster are reached over HTTPS through each host's
+Tailscale Serve, which terminates TLS with the host's
+`<host>.ison-mirfak.ts.net` certificate and proxies to the service on loopback.
+`external-endpoints/tailnet-transports.yaml` holds one `ServersTransport` per
+host that verifies that name. Nothing uses `insecureSkipVerify`.
+
+| Route | Backend (Serve port → local service) |
+| --- | --- |
+| `nietzsche.oisd.dev` | `nietzsche:18006` → Proxmox `https+insecure://127.0.0.1:8006` |
+| `s3.oisd.dev` (`/wirebos-core`) | `nietzsche-s3:443` → Garage S3 `127.0.0.1:3900` |
+| `s3.oisd.dev` (other paths) | `nietzsche-s3:13909` → Garage web UI `127.0.0.1:3909` |
+| `api.bos.oisd.dev` | `wirebos:443` → WireBOS API `127.0.0.1:4000` |
+| `t3.{hypatia,seneca}.oisd.dev` | `<host>:18443` → T3 Code `127.0.0.1:3773` |
+| `dns.<host>.oisd.dev` | AdGuard's own TLS on `<host>:4043` |
+
+Exception: `t3.sarasate.oisd.dev` stays on plain `sarasate:3773`. Sarasate is a
+cluster node, and the Traefik pod running on it reaches the node's own tailnet
+IP without crossing `tailscale0`, so Tailscale Serve never sees the connection.
+
+The Serve listeners were added by hand with `tailscale serve --bg --https=<port>
+<target>` on 2026-12-03 and persist in each host's tailscaled state; re-add
+them after rebuilding a host. Check with `tailscale serve status`. Bucket credentials
 must stay in private operational configuration, never in these manifests.
 
 ## Cluster DNS
