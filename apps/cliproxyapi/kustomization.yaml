@@ -10,7 +10,6 @@ resources:
   - pod-disruption-budget.yaml
   - service.yaml
   - ingress.yaml
-  - tailscale-ingress.yaml
   - external-secret-tls.yaml
   - network-policy.yaml
 images:

@@ -21,9 +21,8 @@ kubectl apply -f application.yaml
 ## Access
 
 - **URL**: https://pulse.oisd.dev
-- **Tailscale URL**: https://pulse.ison-mirfak.ts.net
 - **Port**: 7655
-- **Ingress**: Traefik with cert-manager TLS and private Tailscale access
+- **Ingress**: Traefik with cert-manager TLS, reached through the Tailscale VIP
 
 ## Initial Setup
 

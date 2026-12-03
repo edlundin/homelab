@@ -11,7 +11,6 @@ the download on later starts when that release is already present. qBittorrent
 uses `WebUI\RootFolder=/config/qBittorrent/vuetorrent-upstream-v2.36.1`.
 
 The UI is available over HTTPS at
-<https://torrent.ison-mirfak.ts.net> through Tailscale and
 <https://torrent.oisd.dev> through Traefik's existing wildcard certificate.
 
 The LinuxServer image starts as root for its init process and runs qBittorrent

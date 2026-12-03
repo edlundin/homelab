@@ -22,10 +22,10 @@ prevented. SoulSync has no disruption budget.
 
 ## One-time setup
 
-1. Open Navidrome at <https://navidrome.ison-mirfak.ts.net> and create its
+1. Open Navidrome at <https://navidrome.oisd.dev> and create its
    first administrator. Its music folder is already
    `/nas/multimedia/Music`.
-2. Open slskd at <https://slskd.ison-mirfak.ts.net>. The username is `admin`.
+2. Open slskd at <https://slskd.oisd.dev>. The username is `admin`.
    Read the generated password locally with:
 
    ```sh
@@ -37,7 +37,7 @@ prevented. SoulSync has no disruption budget.
    files use `/nas/multimedia/Downloads/slskd/complete`; partial files use
    `/nas/multimedia/Downloads/slskd/incomplete`.
 3. Confirm that slskd shows **Connected**.
-4. Open SoulSync at <https://soulsync.ison-mirfak.ts.net>. Configure its slskd
+4. Open SoulSync at <https://soulsync.oisd.dev>. Configure its slskd
    service as `http://slskd.music.svc.cluster.local:5030`, with downloads at
    `/app/downloads`, and get the existing slskd API key with:
 
@@ -49,7 +49,7 @@ prevented. SoulSync has no disruption budget.
    Configure SoulSync's transfer or music path as `/app/Transfer`, and its
    Navidrome service as `http://navidrome.music.svc.cluster.local:4533`.
    The Spotify OAuth callback is
-   `https://soulsync.ison-mirfak.ts.net/callback`.
+   `https://soulsync.oisd.dev/callback`.
 5. Configure at least one folder that you are willing to expose as a share
    in slskd before the first download. Soulseek can ban accounts that do not
    share files.

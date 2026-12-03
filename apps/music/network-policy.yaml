@@ -26,9 +26,6 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: tailscale-system
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: traefik
       ports:
         - protocol: TCP
@@ -87,9 +84,6 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: tailscale-system
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: traefik
         - namespaceSelector:
             matchLabels:
@@ -129,9 +123,6 @@ spec:
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: tailscale-system
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik

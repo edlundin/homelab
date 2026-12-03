@@ -27,7 +27,7 @@ The user chose this saved archive for cutover, accepting that changes made after
 it was created may be missing. The old VM is now unreachable, so a fresh final
 copy could not be made. The archive has been restored to the k3s PVC; all six
 restored files hash-match the archive. The k3s pod is healthy, and
-`https://budget.ison-mirfak.ts.net/login`,
+`https://budget.oisd.dev/login`,
 `https://budget.oisd.dev/login`, and `https://budger.oisd.dev/login` return HTTP
 200. The Actual Budget and Traefik extras Argo CD Applications are Synced and
 Healthy at commit `dc6020a`.

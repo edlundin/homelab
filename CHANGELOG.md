@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Remove the per-app Tailscale Ingresses, whose proxies forwarded plain HTTP; every app is now served only at its `oisd.dev` name through Traefik, and the NetworkPolicies no longer admit the Tailscale proxies. ([pending])
 - **docs**: Document Istio's node requirements (loadable `xt_socket`/`xt_owner`, inotify instances) and spinoza's hand-set inotify limit. ([pending])
 - **fix**: Stop exposing plain HTTP (port 80) on the `k3s-cluster-ha` and legacy `k3s-cluster` Tailscale endpoints. ([pending])
 - **feat**: Install Istio 1.32.1 in ambient mode (istiod, istio-cni for k3s, ztunnel), with no namespace in the mesh yet. ([pending])

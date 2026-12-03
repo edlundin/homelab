@@ -6,7 +6,7 @@ versioning and refreshes the digest behind the PostgreSQL `18-alpine` bootstrap
 image. It is available at:
 
 - `https://atuin.oisd.dev`
-- `https://atuin.ison-mirfak.ts.net`
+- `https://atuin.oisd.dev`
 
 The database role and database are reconciled by `atuin-database-bootstrap`. The
 credential is stored in the `postgres-atuin-credentials` SealedSecret in the
@@ -40,7 +40,7 @@ The [`atuin-ai-server`](https://github.com/atuinsh/atuin-ai-server) gateway is
 available at:
 
 - `https://atuin-ai.oisd.dev`
-- `https://atuin-ai.ison-mirfak.ts.net`
+- `https://atuin-ai.oisd.dev`
 
 It translates Atuin's OSS AI protocol to the OpenAI-compatible 9router service
 inside the cluster. The `gpt-4.1` alias selects the upstream model
@@ -57,7 +57,7 @@ Configure a client with the `AUTH_TOKEN` from the `atuin-ai-secrets` Secret:
 ```toml
 [ai]
 enabled = true
-endpoint = "https://atuin-ai.ison-mirfak.ts.net"
+endpoint = "https://atuin-ai.oisd.dev"
 endpoint_protocol = "oss"
 api_token = "<AUTH_TOKEN>"
 model = "gpt-4.1"

@@ -4,7 +4,6 @@ Sure 0.7.6 runs from the [official Helm chart](https://docs.sure.am/self-hosting
 with one Rails web pod and one Sidekiq worker.
 
 - https://sure.oisd.dev — Traefik with the existing wildcard certificate.
-- https://sure.ison-mirfak.ts.net — Tailscale HTTPS ingress.
 
 Traefik's shared middleware keeps security headers without request rate limits,
 so Rails' module preloads do not block images, JavaScript, or subsequent requests.
@@ -27,7 +26,7 @@ credentials, and AI providers are not configured. Yahoo Finance is selected for
 market data without requiring an API key.
 
 `APP_DOMAIN` uses `sure.oisd.dev` for generated links. Passkeys are bound to that
-hostname; use password login on the unrelated Tailscale hostname.
+hostname.
 
 ## Dependencies and data
 
@@ -47,7 +46,7 @@ hostname; use password login on the unrelated Tailscale hostname.
   and PostgreSQL credentials. Preserve these keys along with the database and
   attachments. Rotating or losing encryption keys can make financial data
   unreadable; do not regenerate the sealed files during routine upgrades.
-- NetworkPolicies permit ingress from Traefik/Tailscale and egress to DNS,
+- NetworkPolicies permit ingress from Traefik and egress to DNS,
   PostgreSQL, Redis, and public HTTPS APIs, excluding private networks.
 
 ## Historical Trade Republic PEA exclusions

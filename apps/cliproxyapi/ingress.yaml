@@ -42,7 +42,8 @@ spec:
   tls:
     secretName: wildcard-tls-oisd
 ---
-# Former Tailscale Ingress "cpa": CPA's UI on 8081, Oh My CPA under /omc.
+# Former Tailscale Ingress "cpa": Oh My CPA under /omc; everything else goes to
+# the nginx sidecar on 8081, which only redirects GET / to /omc/.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:

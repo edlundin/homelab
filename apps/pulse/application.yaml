@@ -33,4 +33,4 @@ spec:
       targetRevision: HEAD
       path: apps/pulse
       directory:
-        include: "{external-secret-tls.yaml,ingress.yaml,pvc.yaml,service.yaml,tailscale-ingress.yaml}"
+        include: "{external-secret-tls.yaml,ingress.yaml,pvc.yaml,service.yaml}"

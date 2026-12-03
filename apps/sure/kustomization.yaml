@@ -20,7 +20,6 @@ resources:
   - external-secret-tls.yaml
   - pvc.yaml
   - ingress.yaml
-  - tailscale-ingress.yaml
   - network-policy.yaml
 configMapGenerator:
   - name: sure-local-initializers

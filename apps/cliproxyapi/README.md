@@ -6,29 +6,25 @@ The ArgoCD root application discovers `application.yaml` automatically.
 
 ## Access
 
-- Dashboard: `https://ai.oisd.dev/omc/` and `https://ai.ison-mirfak.ts.net/omc/`.
+- Dashboard: `https://ai.oisd.dev/omc/` and `https://cpa.oisd.dev/omc/`.
   `OMCPA_BASE_PATH=/omc` mounts the dashboard and its assets and API under this
   prefix. `OMCPA_PUBLIC_URL` alone does not configure the mount path.
-- `ai.oisd.dev/` has no root redirect and returns 404. On the Tailscale AI hostname
-  and the `cpa.ison-mirfak.ts.net` dashboard alias, only `GET /` redirects to
-  `/omc/`; other methods return 404.
-- The existing `cpa.ison-mirfak.ts.net` dashboard alias remains available.
-- OpenAI-compatible API bases: `https://ai.oisd.dev/v1` and
-  `https://ai.ison-mirfak.ts.net/v1`
-- Management API routes: `/v0/management` and `/v8/management` on either AI
-  hostname, authenticated with the management key. For T3's CLIProxyAPI hub, use
+- `ai.oisd.dev/` has no root redirect and returns 404. On the `cpa.oisd.dev`
+  dashboard alias, only `GET /` redirects to `/omc/`; other paths outside
+  `/omc` return 404.
+- OpenAI-compatible API base: `https://ai.oisd.dev/v1`
+- Management API routes: `/v0/management` and `/v8/management` on
+  `ai.oisd.dev`, authenticated with the management key. For T3's CLIProxyAPI hub, use
   the AI hostname's base URL without `/v1` and the management key. Endpoint
   availability and T3 compatibility depend on the deployed CPA version.
-- Gemini-compatible routes: `/v1beta/…` on either AI hostname.
-- Pi's CLIProxyAPI extension uses `/backend-api/codex/responses` on either AI
-  hostname. Configure its base URL as `https://ai.oisd.dev` (or
-  `https://ai.ison-mirfak.ts.net`) and authenticate with a client API key.
+- Gemini-compatible routes: `/v1beta/…` on `ai.oisd.dev`.
+- Pi's CLIProxyAPI extension uses `/backend-api/codex/responses` on
+  `ai.oisd.dev`. Configure its base URL as `https://ai.oisd.dev` and authenticate with a client API key.
 
 The Traefik hostnames need the same DNS routing as other `*.oisd.dev` applications.
-The `ai` Tailscale ingress routes `/omc` to the dashboard, `/v0/management` and
-`/v8/management` to CPA management, and `/v1`, `/v1beta` and
-`/backend-api/codex/responses` to inference. A small non-root nginx sidecar redirects only exact `GET /` requests to `/omc/`
-and returns 404 for unmatched paths, never forwarding them to CPA.
+`cpa.oisd.dev` routes `/omc` to the dashboard and everything else to a small
+non-root nginx sidecar (port 8081), which redirects only exact `GET /` requests
+to `/omc/` and returns 404 for other paths, never forwarding them to CPA.
 Sign in with the management key, then configure providers and OAuth in Oh My CPA.
 No upstream provider credentials are preconfigured.
 
@@ -85,7 +81,7 @@ boundary in this deployment. Both AI ingresses expose the dashboard, explicit in
 paths, and CPA's `/v0/management` and `/v8/management` routes. Management access
 requires the management key; the Traefik route does not itself enforce tailnet-only
 access, so its reachability depends on the surrounding network configuration.
-NetworkPolicy limits inbound traffic to Traefik and Tailscale proxies. Unmatched tailnet paths reach
+NetworkPolicy limits inbound traffic to Traefik. Unmatched `cpa.oisd.dev` paths reach
 only the redirect sidecar, which returns 404. Do not add a catch-all route to CPA
 or expose port 8317 directly. Oh My CPA authenticates its dashboard with the
 management key and uses secure cookies for its configured HTTPS public URL.

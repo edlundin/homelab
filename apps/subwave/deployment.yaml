@@ -120,7 +120,7 @@ spec:
             - name: NODE_ENV
               value: production
             - name: SITE_URL
-              value: https://wave.ison-mirfak.ts.net
+              value: https://wave.oisd.dev
             - name: CONTROLLER_INTERNAL_URL
               value: http://controller:7701
           startupProbe:

@@ -2,8 +2,8 @@
 
 SUB/WAVE 1.8.0 runs as one Deployment with Caddy, web, controller, broadcast,
 and the heavy analyzer with CLAP and Demucs. The images are digest-pinned.
-Caddy is the only ingress backend and the only service exposed to Tailscale at
-<https://wave.ison-mirfak.ts.net>. The service names and ports match the
+Caddy is the only ingress backend, served by Traefik at
+<https://wave.oisd.dev>. The service names and ports match the
 upstream Caddy/controller configuration: `caddy:80`, `web:7700`,
 `controller:7701`, `broadcast:7702`, and `analyzer:8080`.
 
@@ -25,7 +25,7 @@ Deployment. Keep the output private. No credential is stored in Git.
 
 ## One-time onboarding
 
-1. Open <https://wave.ison-mirfak.ts.net/onboarding> and sign in with the
+1. Open <https://wave.oisd.dev/onboarding> and sign in with the
    generated admin credentials.
 2. Configure Navidrome with
    `http://navidrome.music.svc.cluster.local:4533`, then the Navidrome user

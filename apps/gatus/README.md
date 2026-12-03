@@ -14,7 +14,6 @@ the normal GitOps workflow to deploy; local edits alone do not change the cluste
 
 - Namespace: `gatus`
 - Traefik URL: `https://gatus.oisd.dev`
-- Private URL: `https://gatus.ison-mirfak.ts.net` (after Tailscale provisions it)
 - Internal URL: `http://gatus.gatus.svc.cluster.local:8080`
 - Traefik uses the shared security-header middleware and wildcard TLS
   certificate copied from its namespace by External Secrets. DNS for

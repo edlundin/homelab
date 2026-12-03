@@ -7,7 +7,6 @@ resources:
   - pvc.yaml
   - deployment.yaml
   - service.yaml
-  - tailscale-ingress.yaml
   - ingress.yaml
   - external-secret-tls.yaml
   - network-policy.yaml

@@ -20,17 +20,6 @@ spec:
           port: 8081
         - protocol: TCP
           port: 15008
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: tailscale-system
-      ports:
-        - protocol: TCP
-          port: 8081
-        - protocol: TCP
-          port: 8317
-        - protocol: TCP
-          port: 15008
     # Oh My CPA uses the management API and the usage queue.
     - from:
         - podSelector:
@@ -75,9 +64,6 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: tailscale-system
       ports:
         - protocol: TCP
           port: 8080
