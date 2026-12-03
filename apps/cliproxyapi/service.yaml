@@ -13,6 +13,16 @@ spec:
     - name: api
       port: 8317
       targetPort: api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oh-my-cpa
+  namespace: cliproxyapi
+spec:
+  selector:
+    app.kubernetes.io/name: oh-my-cpa
+  ports:
     - name: dashboard
       port: 8080
       targetPort: dashboard

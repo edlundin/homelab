@@ -5,8 +5,16 @@ metadata:
   namespace: cliproxyapi
 spec:
   replicas: 1
+  # Zero-downtime rollouts: the new pod must be Ready before the old one stops.
+  # The RWO Longhorn volume can be mounted by two pods only on the same node,
+  # hence the strong node preference below; a pod scheduled elsewhere stays
+  # unready and the old pod keeps serving.
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  minReadySeconds: 10
   selector:
     matchLabels:
       app.kubernetes.io/name: cliproxyapi
@@ -16,6 +24,17 @@ spec:
         app.kubernetes.io/name: cliproxyapi
     spec:
       automountServiceAccountToken: false
+      # Covers the preStop drain plus CPA's own shutdown.
+      terminationGracePeriodSeconds: 150
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: cliproxyapi
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -30,20 +49,13 @@ spec:
             - sh
             - -ec
             - |
-              mkdir -p /data/auths /data/plugins /data/logs /data/omc
+              mkdir -p /data/auths /data/plugins /data/logs
               # Bootstrap once; CPA and OMC own subsequent configuration edits.
               if [ ! -f /data/config.yaml ]; then
                 umask 077
                 cp /bootstrap/config.yaml /data/config.yaml.tmp
                 printf '\naccess:\n  api-keys:\n    - "%s"\n' "$CLIENT_API_KEY" >> /data/config.yaml.tmp
                 mv /data/config.yaml.tmp /data/config.yaml
-              fi
-              # OMC writes a full encrypted DB copy before each migration and never
-              # prunes them. Longhorn backs up this volume to S3, so keep only the newest.
-              if [ -d /data/omc/backups ]; then
-                ls -1t /data/omc/backups/*.db.enc 2>/dev/null | tail -n +2 | while read -r f; do
-                  rm -f "$f" "$f.sha256"
-                done
               fi
           env:
             - name: CLIENT_API_KEY
@@ -129,69 +141,18 @@ spec:
             tcpSocket:
               port: api
             periodSeconds: 30
+          lifecycle:
+            # Keep serving in-flight (often streaming) requests while endpoints
+            # drop this pod during a rollout.
+            preStop:
+              sleep:
+                seconds: 120
           volumeMounts:
             - name: data
               mountPath: /data
             - name: data
               mountPath: /CLIProxyAPI/logs
               subPath: logs
-        - name: oh-my-cpa
-          image: wiziscool/oh-my-cpa:0.2.9
-          ports:
-            - name: dashboard
-              containerPort: 8080
-          env:
-            - name: TZ
-              value: UTC
-            - name: OMCPA_CPA_BASE_URL
-              value: http://127.0.0.1:8317
-            - name: OMCPA_CPA_MANAGEMENT_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: cliproxyapi-credentials
-                  key: management-key
-            - name: OMCPA_MASTER_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: cliproxyapi-credentials
-                  key: master-key
-            - name: OMCPA_DATA_DIR
-              value: /data
-            - name: OMCPA_BASE_PATH
-              value: /omc
-            - name: OMCPA_PUBLIC_URL
-              value: https://ai.oisd.dev/omc
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop: ["ALL"]
-          resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              cpu: "1"
-              memory: 2Gi
-          startupProbe:
-            httpGet:
-              path: /omc/api/healthz
-              port: dashboard
-            periodSeconds: 5
-            failureThreshold: 24
-          readinessProbe:
-            httpGet:
-              path: /omc/api/healthz
-              port: dashboard
-            periodSeconds: 10
-          livenessProbe:
-            httpGet:
-              path: /omc/api/healthz
-              port: dashboard
-            periodSeconds: 30
-          volumeMounts:
-            - name: data
-              mountPath: /data
-              subPath: omc
       volumes:
         - name: data
           persistentVolumeClaim:

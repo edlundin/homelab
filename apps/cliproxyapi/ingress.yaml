@@ -17,7 +17,7 @@ spec:
     - match: Host(`ai.oisd.dev`) && (Path(`/omc`) || PathPrefix(`/omc/`))
       kind: Rule
       services:
-        - name: cliproxyapi
+        - name: oh-my-cpa
           port: 8080
       middlewares:
         - name: default-chain

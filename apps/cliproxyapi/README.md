@@ -47,23 +47,38 @@ required to decrypt Oh My CPA's database; do not regenerate it on upgrades.
 
 ## Persistence and security
 
-The gateway, dashboard and root-redirect containers share one pod and a 4 Gi Longhorn PVC pinned to its existing `Retain` PV, with one replica and `Recreate`
-rollouts. Both run as UID/GID 10001 without a Kubernetes service-account token.
-The PodDisruptionBudget preserves one healthy pod during voluntary evictions,
+The gateway and root-redirect containers share the `cliproxyapi` pod and a 4 Gi
+Longhorn PVC pinned to its existing `Retain` PV. Oh My CPA runs as a separate
+`oh-my-cpa` Deployment with its own 5 Gi PVC (`Recreate` rollouts), so dashboard
+crashes, migrations, upgrades or a full dashboard volume do not remove CPA from its
+Service. Both run as UID/GID 10001 without a Kubernetes service-account token.
+
+CPA uses `RollingUpdate` (`maxSurge: 1`, `maxUnavailable: 0`): the new pod must be
+Ready before the old one stops, and a 120 s `preStop` sleep lets in-flight
+requests finish while endpoints drop the old pod. The RWO volume can be mounted by
+both pods only on the same node, so the pod strongly prefers its predecessor's node;
+if scheduled elsewhere, the new pod stays unready, the old pod keeps serving, and
+the rollout needs manual attention. Both CPA processes briefly share `auths/`
+during a rollout. Usage records produced while Oh My CPA is down expire from
+CPA's queue after 60 s.
+
+The PodDisruptionBudget preserves one healthy CPA pod during voluntary evictions,
 including descheduler balancing. With one replica, draining its node requires a
 planned interruption and an explicit temporary adjustment of the budget. Unhealthy
-pods may still be evicted. The budget does not prevent node failures or downtime
-during the deployment's `Recreate` rollouts.
-The PVC contains mutable `config.yaml`, OAuth credentials in `auths/`, logs, the plugin
-directory (plugins are initially disabled), and Oh My CPA's SQLite data under `omc/`.
-Back up the complete PVC together with the sealed credentials and the cluster's
+pods may still be evicted. The budget does not prevent node failures.
+The CPA PVC contains mutable `config.yaml`, OAuth credentials in `auths/`, logs and
+the plugin directory. Its `omc/` directory is the pre-split copy of Oh My CPA's data
+and is no longer used. The `oh-my-cpa-data` PVC holds Oh My CPA's SQLite data and
+the newest pre-migration backup (older ones are pruned at pod start).
+Back up both PVCs together with the sealed credentials and the cluster's
 Sealed Secrets recovery keys. No PVC deletion or migration of 9router is included.
 
 The init container copies `config-map.yaml` and inserts a randomly generated client
 key **only when no persisted configuration exists**. Subsequent changes belong in
 the dashboard; modifying the bootstrap ConfigMap does not overwrite live configuration.
 
-Oh My CPA reaches CPA over loopback. Upstream `MANAGEMENT_PASSWORD` enables remote
+Oh My CPA reaches CPA through the `cliproxyapi` Service on port 8317, allowed by
+NetworkPolicy. Upstream `MANAGEMENT_PASSWORD` enables remote
 management regardless of `management.allow-remote`; that flag is not a security
 boundary in this deployment. Both AI ingresses expose the dashboard, explicit inference
 paths, and CPA's `/v0/management` and `/v8/management` routes. Management access

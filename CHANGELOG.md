@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **fix**: Run Oh My CPA as its own deployment with its own volume and roll CLIProxyAPI without downtime, so dashboard crashes, migrations or upgrades no longer interrupt inference. ([pending])
 - **fix**: Declare the CLIProxyAPI volume at 4 Gi and pin it to its existing Longhorn volume, so ArgoCD stops failing to shrink it and a recreated claim keeps the data. ([pending])
 
 ## 2026-11-29

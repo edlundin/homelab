@@ -21,7 +21,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: cliproxyapi
+                name: oh-my-cpa
                 port:
                   number: 8080
   tls:
@@ -50,7 +50,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: cliproxyapi
+                name: oh-my-cpa
                 port:
                   number: 8080
           - path: /v0/management

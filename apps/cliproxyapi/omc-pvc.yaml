@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: oh-my-cpa-data
+  namespace: cliproxyapi
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      # The DB is ~500 MB and each migration first writes a full encrypted
+      # copy; one upgrade wrote three (~1.5 GB) before pruning.
+      storage: 5Gi
