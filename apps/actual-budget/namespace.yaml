@@ -3,4 +3,6 @@ kind: Namespace
 metadata:
   name: actual-budget
   labels:
+    # Joins the Istio ambient mesh (apps/istio/README.md).
+    istio.io/dataplane-mode: ambient
     app.kubernetes.io/name: actual-budget

@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **feat**: Join actual-budget, atuin, sure, postgres and redis to the Istio ambient mesh. ([pending])
 - **feat**: Join chatterbox, qdrant, searxng, music, subwave, qbittorrent, pulse, gatus and tuff to the Istio ambient mesh. ([pending])
 - **feat**: Remove the per-app Tailscale Ingresses, whose proxies forwarded plain HTTP; every app is now served only at its `oisd.dev` name through Traefik, and the NetworkPolicies no longer admit the Tailscale proxies. ([pending])
 - **docs**: Document Istio's node requirements (loadable `xt_socket`/`xt_owner`, inotify instances) and spinoza's hand-set inotify limit. ([pending])
