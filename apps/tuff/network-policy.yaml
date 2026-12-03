@@ -6,6 +6,11 @@ metadata:
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
+  ingress:
+    # Kubelet probes, SNATed by Istio ambient (istio.io/latest/docs/ambient/usage/networkpolicy).
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -26,6 +31,12 @@ spec:
       ports:
         - protocol: TCP
           port: 8787
+        - protocol: TCP
+          port: 15008
+    # Kubelet probes, SNATed by Istio ambient (istio.io/latest/docs/ambient/usage/networkpolicy).
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
   egress:
     - to:
         - namespaceSelector:
@@ -47,6 +58,8 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+        - protocol: TCP
+          port: 15008
     # Release check, OAuth providers, webhooks, link previews, push and mail;
     # no private-network access.
     - to:
@@ -88,4 +101,10 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+        - protocol: TCP
+          port: 15008
+    # Kubelet probes, SNATed by Istio ambient (istio.io/latest/docs/ambient/usage/networkpolicy).
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
   egress: []

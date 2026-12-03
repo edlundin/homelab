@@ -19,11 +19,17 @@ spec:
       ports:
         - port: 8080
           protocol: TCP
+        - protocol: TCP
+          port: 15008
     - ports:
         - port: 6881
           protocol: TCP
         - port: 6881
           protocol: UDP
   # BitTorrent trackers and peers can use arbitrary destination ports.
+    # Kubelet probes, SNATed by Istio ambient (istio.io/latest/docs/ambient/usage/networkpolicy).
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
   egress:
     - {}

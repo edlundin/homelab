@@ -21,3 +21,14 @@ master:
 
 metrics:
   enabled: true
+
+# Istio ambient: HBONE (15008) and the probe SNAT address. The chart's own rule
+# already admits 6379 from any source, so 15008 does too.
+networkPolicy:
+  extraIngress:
+    - ports:
+        - protocol: TCP
+          port: 15008
+    - from:
+        - ipBlock:
+            cidr: 169.254.7.127/32
