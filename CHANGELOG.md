@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- **fix**: Send Longhorn backups to Garage over HTTPS (`https://nietzsche-s3.ison-mirfak.ts.net`) instead of plain HTTP on port 3900. ([pending])
 - **fix**: Reach Proxmox, Garage (S3 API and web UI), WireBOS and T3 Code over HTTPS with verified `ts.net` certificates through each host's Tailscale Serve, and remove the `insecureSkipVerify` transport. ([pending])
 - **fix**: Remove the plain-TCP `wirebos-redis` Tailscale Service, its LAN NodePort and its mTLS exception; Redis is reachable from outside only over TLS. ([pending])
 - **feat**: Serve Redis over TLS at `redis.oisd.dev:443` through Traefik for clients outside the cluster. ([pending])
