@@ -15,5 +15,5 @@ images:
     newTag: v5.38.0
     newName: ghcr.io/twin/gatus
   - name: ghcr.io/home-operations/gatus-sidecar
-    newTag: 0.6.1
+    newTag: 0.6.2
     newName: ghcr.io/home-operations/gatus-sidecar
