@@ -15,7 +15,7 @@ resources:
 images:
   - name: eceasy/cli-proxy-api
     newName: docker.io/eceasy/cli-proxy-api
-    newTag: v8.1.15
+    newTag: v8.1.16
   - name: wiziscool/oh-my-cpa
     newName: docker.io/wiziscool/oh-my-cpa
-    newTag: 0.4.21
+    newTag: 0.4.22
