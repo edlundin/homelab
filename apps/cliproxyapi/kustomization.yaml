@@ -18,4 +18,4 @@ images:
     newTag: v8.1.20
   - name: wiziscool/oh-my-cpa
     newName: docker.io/wiziscool/oh-my-cpa
-    newTag: 0.4.27
+    newTag: 0.4.28
