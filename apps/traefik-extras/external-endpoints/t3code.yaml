@@ -86,6 +86,38 @@ spec:
   tls:
     secretName: wildcard-tls-seneca-oisd
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: t3code-heraclitus
+  namespace: traefik
+spec:
+  type: ExternalName
+  externalName: heraclitus.ison-mirfak.ts.net
+  ports:
+    - name: https
+      port: 18443
+      protocol: TCP
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: t3code-heraclitus
+  namespace: traefik
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`t3.heraclitus.oisd.dev`)
+      kind: Rule
+      services:
+        - name: t3code-heraclitus
+          port: 18443
+          scheme: https
+          serversTransport: tailnet-heraclitus
+  tls:
+    secretName: wildcard-tls-heraclitus-oisd
+---
 # Tour (Windows) runs T3 Code behind its own Tailscale Serve on :18443; it is
 # not in the Ansible inventory.
 apiVersion: v1

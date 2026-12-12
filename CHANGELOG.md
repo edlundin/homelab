@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12
+
+- **feat**: Add `t3.heraclitus.oisd.dev` for T3 Code on heraclitus, with its own wildcard certificate, verified TLS to its Tailscale Serve on 18443, and the Serve listener in the Ansible inventory. ([pending])
+
 ## 2026-12-03
 
 - **feat**: Add `t3.tour.oisd.dev` for T3 Code on tour, with its own wildcard certificate and verified TLS to tour's Tailscale Serve. ([pending])

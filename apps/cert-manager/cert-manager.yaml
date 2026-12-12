@@ -92,6 +92,21 @@ spec:
     - "*.seneca.oisd.dev"
 
 ---
+# Certificate for per-host services under heraclitus.oisd.dev (T3 Code)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-heraclitus-oisd-cert
+  namespace: traefik
+spec:
+  secretName: wildcard-tls-heraclitus-oisd
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "*.heraclitus.oisd.dev"
+
+---
 # Certificate for per-host services under tour.oisd.dev (T3 Code)
 apiVersion: cert-manager.io/v1
 kind: Certificate
@@ -152,6 +167,7 @@ spec:
             - "*.hypatia.oisd.dev"
             - "*.sarasate.oisd.dev"
             - "*.seneca.oisd.dev"
+            - "*.heraclitus.oisd.dev"
             - "*.tour.oisd.dev"
             - "dns.peirce.oisd.dev"
             - "dns.soteria.oisd.dev"
@@ -185,6 +201,7 @@ spec:
             - "*.hypatia.oisd.dev"
             - "*.sarasate.oisd.dev"
             - "*.seneca.oisd.dev"
+            - "*.heraclitus.oisd.dev"
             - "*.tour.oisd.dev"
             - "dns.peirce.oisd.dev"
             - "dns.soteria.oisd.dev"

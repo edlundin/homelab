@@ -66,6 +66,16 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: ServersTransport
 metadata:
+  name: tailnet-heraclitus
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  serverName: heraclitus.ison-mirfak.ts.net
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
   name: tailnet-peirce
   namespace: traefik
   annotations:

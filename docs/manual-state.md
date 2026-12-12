@@ -14,7 +14,7 @@ uvx --from ansible-core ansible-playbook -i inventory/inventory.ini playbooks/<p
 
 | What | Declared in | Playbook |
 | --- | --- | --- |
-| Tailscale Serve HTTPS listeners on nietzsche (Proxmox), nietzsche-s3 (Garage S3 and web UI), wirebos (API), hypatia, seneca and sarasate (T3 Code) | `inventory/host_vars/<host>.yml` | `configure-tailscale-serve.yml` (touches only the declared ports) |
+| Tailscale Serve HTTPS listeners on nietzsche (Proxmox), nietzsche-s3 (Garage S3 and web UI), wirebos (API), hypatia, seneca, sarasate and heraclitus (T3 Code) | `inventory/host_vars/<host>.yml` | `configure-tailscale-serve.yml` (touches only the declared ports) |
 | `fs.inotify.max_user_instances = 1024` for istio-cni | `configure-k3s-nodes.yml` | same; add `-K` for sarasate's sudo |
 | Garage published on `127.0.0.1` only, image `v2.5.0` | `compositions/s3/garage/docker-compose.yml.j2` | `deploy-nietzsche-s3.yml` (stops the stack first: S3 is down for the restart) |
 
