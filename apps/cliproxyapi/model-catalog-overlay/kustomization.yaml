@@ -1,0 +1,11 @@
+# Temporary: adds models the deployed CPA catalog lacks (see README.md).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  - name: cliproxyapi-model-catalog-overlay
+    namespace: cliproxyapi
+    files:
+      - build-catalog.py
+      - overlay.json
+patches:
+  - path: deployment-patch.yaml

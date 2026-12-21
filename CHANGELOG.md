@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+
+- **feat**: Offer `claude-opus-5-6` through CLIProxyAPI's Claude OAuth credentials with a temporary model catalog overlay, built at pod start from the official catalog, once `models.catalog` points at it. ([pending])
+
 ## 2026-12-12
 
 - **feat**: Add `t3.heraclitus.oisd.dev` for T3 Code on heraclitus, with its own wildcard certificate, verified TLS to its Tailscale Serve on 18443, and the Serve listener in the Ansible inventory. ([pending])
