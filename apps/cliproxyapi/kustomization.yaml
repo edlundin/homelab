@@ -12,9 +12,6 @@ resources:
   - ingress.yaml
   - external-secret-tls.yaml
   - network-policy.yaml
-# Temporary; see model-catalog-overlay/README.md for removal.
-components:
-  - model-catalog-overlay
 images:
   - name: eceasy/cli-proxy-api
     newName: docker.io/eceasy/cli-proxy-api

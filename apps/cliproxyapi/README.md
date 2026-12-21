@@ -41,12 +41,6 @@ after initialization; changing the bootstrap Secret does not rotate keys in an e
 configuration. Back up the management key and master key securely. The master key is
 required to decrypt Oh My CPA's database; do not regenerate it on upgrades.
 
-## Model catalog overlay
-
-The temporary `model-catalog-overlay` component adds models the official catalog
-lacks (currently `claude-opus-5-6`). Its [README](model-catalog-overlay/README.md)
-covers the required `models.catalog` setting and removal.
-
 ## Persistence and security
 
 The gateway and root-redirect containers share the `cliproxyapi` pod and a 4 Gi
