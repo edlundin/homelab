@@ -2,6 +2,7 @@
 
 ## 2026-12-21
 
+- **fix**: Bring SUB/WAVE back by moving its analyzer to port 8090, since Caddy's tunnel listener holds 8080 in the shared pod. ([pending])
 - **revert**: Remove CLIProxyAPI's `claude-opus-5-6` model catalog overlay; the official catalog applies again. ([pending])
 - **feat**: Offer `claude-opus-5-6` through CLIProxyAPI's Claude OAuth credentials with a temporary model catalog overlay, built at pod start from the official catalog, once `models.catalog` points at it. ([pending])
 

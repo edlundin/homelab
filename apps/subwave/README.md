@@ -5,7 +5,10 @@ and the heavy analyzer with CLAP and Demucs. The images are digest-pinned.
 Caddy is the only ingress backend, served by Traefik at
 <https://wave.oisd.dev>. The service names and ports match the
 upstream Caddy/controller configuration: `caddy:80`, `web:7700`,
-`controller:7701`, `broadcast:7702`, and `analyzer:8080`.
+`controller:7701`, `broadcast:7702`, and `analyzer:8080`. The analyzer
+container itself listens on 8090, because Caddy's `subwave tunnel` listener
+holds 8080 in the shared pod; the `analyzer` Service maps 8080 to it, and the
+NetworkPolicy allows 8090.
 
 The controller allows 10 minutes for each heavy analysis request. The analyzer
 reserves one CPU and can use up to four CPUs so CPU-only CLAP and Demucs work

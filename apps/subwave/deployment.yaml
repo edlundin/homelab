@@ -277,9 +277,13 @@ spec:
         - name: analyzer
           image: ghcr.io/perminder-klair/subwave-analyzer:1.8.0@sha256:6d86291c3ac9260780b52d1834bd16b784507570dfcfc57166a4bdf9988b531b
           imagePullPolicy: IfNotPresent
+          # The image's default command listens on 8080, which Caddy's tunnel
+          # listener already holds in this shared pod network namespace. The
+          # analyzer Service keeps port 8080 and targets this named port.
+          command: ["/opt/server/venv/bin/uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8090"]
           ports:
             - name: analyzer
-              containerPort: 8080
+              containerPort: 8090
               protocol: TCP
           startupProbe:
             httpGet:
