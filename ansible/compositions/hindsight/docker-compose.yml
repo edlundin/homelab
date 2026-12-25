@@ -1,0 +1,55 @@
+# Hindsight, the shared memory of the coding agents (Claude Code, Codex,
+# Antigravity, Grok Build). Deployed by playbooks/deploy-seneca-hindsight.yml,
+# which writes the secrets to the .env file next to this one.
+services:
+  db:
+    image: pgvector/pgvector:pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+    container_name: hindsight-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hindsight
+      POSTGRES_DB: hindsight
+      POSTGRES_PASSWORD: ${HINDSIGHT_DB_PASSWORD:?}
+    volumes:
+      # PostgreSQL 18 images keep their data in a versioned subdirectory.
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hindsight", "-d", "hindsight"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  hindsight:
+    image: ghcr.io/vectorize-io/hindsight:1.4.1@sha256:d0d945aebef83315ed7e6347a2472849b28fb0107987dc80eef6d35dc74d3c8a
+    container_name: hindsight
+    restart: unless-stopped
+    # Upstream needs up to 60 s to hand running tasks back on shutdown.
+    stop_grace_period: 75s
+    shm_size: 1g
+    # Upstream sizes the full image with local models at 8 GB. The cap keeps a
+    # runaway import from starving seneca's agents (24 GB in total).
+    mem_limit: 10g
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Loopback only: Tailscale Serve terminates HTTPS on :18888 and proxies
+      # here. The web UI on 9999 is not published.
+      - "127.0.0.1:8888:8888"
+    environment:
+      HINDSIGHT_API_DATABASE_URL: postgresql://hindsight:${HINDSIGHT_DB_PASSWORD:?}@db:5432/hindsight
+      # A changing ID (the container's hostname) would strand running tasks.
+      HINDSIGHT_API_WORKER_ID: hindsight-seneca
+      HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
+      HINDSIGHT_API_TENANT_API_KEY: ${HINDSIGHT_API_TOKEN:?}
+      # The MCP endpoint has its own switch and is open without it.
+      HINDSIGHT_API_MCP_AUTH_TOKEN: ${HINDSIGHT_API_TOKEN:?}
+      HINDSIGHT_CP_DATAPLANE_API_KEY: ${HINDSIGHT_API_TOKEN:?}
+      HINDSIGHT_CP_ACCESS_KEY: ${HINDSIGHT_API_TOKEN:?}
+      HINDSIGHT_API_LLM_PROVIDER: ${HINDSIGHT_LLM_PROVIDER:?}
+      HINDSIGHT_API_LLM_BASE_URL: ${HINDSIGHT_LLM_BASE_URL-}
+      HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_LLM_MODEL-}
+      HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_LLM_API_KEY-}
+
+volumes:
+  db:

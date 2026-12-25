@@ -1,0 +1,70 @@
+---
+# deploy-seneca-hindsight.yml - Deploy Hindsight, the coding agents' shared memory
+# Usage, from ansible/ (secrets come from Infisical, project OISD, prod, /hindsight):
+#   infisical run --projectId c9032986-304a-441d-a1ab-dcd60383bc0a --env prod --path /hindsight --silent -- \
+#     uvx --from ansible-core ansible-playbook -i inventory/inventory.ini playbooks/deploy-seneca-hindsight.yml
+# Then expose it with configure-tailscale-serve.yml -l seneca.
+
+- name: Deploy Hindsight
+  hosts: seneca
+  gather_facts: false
+  become: true
+  vars:
+    deployment_dir: /opt/oisd/hindsight
+    hindsight_env:
+      HINDSIGHT_API_TOKEN: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_API_TOKEN') }}"
+      HINDSIGHT_DB_PASSWORD: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_DB_PASSWORD') }}"
+      # "none" stores and searches text but cannot extract facts or reflect.
+      HINDSIGHT_LLM_PROVIDER: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_PROVIDER') | default('none', true) }}"
+      HINDSIGHT_LLM_BASE_URL: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_BASE_URL') }}"
+      HINDSIGHT_LLM_MODEL: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_MODEL') }}"
+      HINDSIGHT_LLM_API_KEY: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_API_KEY') }}"
+
+  tasks:
+    - name: Require the secrets
+      ansible.builtin.assert:
+        that:
+          - hindsight_env.HINDSIGHT_API_TOKEN | length > 0
+          - hindsight_env.HINDSIGHT_DB_PASSWORD | length > 0
+        fail_msg: Run this playbook through `infisical run` (see the usage above).
+        quiet: true
+      no_log: true
+
+    - name: Create the deployment directory
+      ansible.builtin.file:
+        path: "{{ deployment_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Copy the Compose file
+      ansible.builtin.copy:
+        src: ../compositions/hindsight/docker-compose.yml
+        dest: "{{ deployment_dir }}/docker-compose.yml"
+        mode: "0600"
+
+    - name: Write the secrets
+      ansible.builtin.copy:
+        content: |
+          {% for name, value in hindsight_env.items() %}
+          {{ name }}='{{ value }}'
+          {% endfor %}
+        dest: "{{ deployment_dir }}/.env"
+        mode: "0600"
+      no_log: true
+
+    # The first start downloads nothing but loads the bundled models, which
+    # upstream allows 300 s for.
+    - name: Start the stack and wait for the database
+      ansible.builtin.command:
+        cmd: docker compose up --detach --remove-orphans
+        chdir: "{{ deployment_dir }}"
+      register: hindsight_up
+      changed_when: "'Started' in hindsight_up.stderr or 'Created' in hindsight_up.stderr"
+
+    - name: Wait for the API
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8888/health
+      register: hindsight_health
+      until: hindsight_health.status == 200
+      retries: 60
+      delay: 5
