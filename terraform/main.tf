@@ -86,7 +86,7 @@ locals {
       cores            = 2
       memory           = 3072
       swap             = local.swap_size
-      disk_size        = 15
+      disk_size        = 60
       dns_servers      = local.dns_servers
       ipv4_address     = "192.168.2.140/24"
       gateway_ipv4     = local.network_gateway
