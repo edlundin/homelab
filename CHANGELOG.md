@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+- **fix**: Let mise install Ansible again, after it began rejecting the old `uvx = false` setting. ([pending])
 - **feat**: Replace the `homelab_oisd` SSH key with a Secure Enclave key, which Ansible and Terraform now use through the SSH agent. ([pending])
 - **feat**: Serve Hindsight's dashboard at `hindsight.oisd.dev`, next to its API and MCP, through seneca's Tailscale Serve on 18889. ([pending])
 - **fix**: Record the S3 container's disk as 60 GB; at 15 GB it had filled up, and backups to Garage had failed since 2026-12-06. ([pending])
