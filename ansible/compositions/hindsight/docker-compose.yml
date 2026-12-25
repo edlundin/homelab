@@ -33,9 +33,10 @@ services:
       db:
         condition: service_healthy
     ports:
-      # Loopback only: Tailscale Serve terminates HTTPS on :18888 and proxies
-      # here. The web UI on 9999 is not published.
+      # Loopback only: Tailscale Serve terminates HTTPS and proxies here, from
+      # :18888 to the API and MCP and from :18889 to the dashboard.
       - "127.0.0.1:8888:8888"
+      - "127.0.0.1:9999:9999"
     environment:
       HINDSIGHT_API_DATABASE_URL: postgresql://hindsight:${HINDSIGHT_DB_PASSWORD:?}@db:5432/hindsight
       # A changing ID (the container's hostname) would strand running tasks.
