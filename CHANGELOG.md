@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+- **feat**: Replace the `homelab_oisd` SSH key with a Secure Enclave key, which Ansible and Terraform now use through the SSH agent. ([pending])
 - **feat**: Serve Hindsight's dashboard at `hindsight.oisd.dev`, next to its API and MCP, through seneca's Tailscale Serve on 18889. ([pending])
 - **fix**: Record the S3 container's disk as 60 GB; at 15 GB it had filled up, and backups to Garage had failed since 2026-12-06. ([pending])
 - **feat**: Back up Hindsight's database to Garage every night, keeping 14 days, and document the restore. ([pending])
