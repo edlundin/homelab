@@ -14,10 +14,10 @@
     hindsight_env:
       HINDSIGHT_API_TOKEN: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_API_TOKEN') }}"
       HINDSIGHT_DB_PASSWORD: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_DB_PASSWORD') }}"
-      # "none" stores and searches text but cannot extract facts or reflect.
-      HINDSIGHT_LLM_PROVIDER: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_PROVIDER') | default('none', true) }}"
-      HINDSIGHT_LLM_BASE_URL: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_BASE_URL') }}"
-      HINDSIGHT_LLM_MODEL: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_MODEL') }}"
+      # CLIProxyAPI, through a client key of Hindsight's own.
+      HINDSIGHT_LLM_PROVIDER: openai
+      HINDSIGHT_LLM_BASE_URL: https://ai.oisd.dev/v1
+      HINDSIGHT_LLM_MODEL: gpt-6-luna
       HINDSIGHT_LLM_API_KEY: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_API_KEY') }}"
 
   tasks:
@@ -26,6 +26,7 @@
         that:
           - hindsight_env.HINDSIGHT_API_TOKEN | length > 0
           - hindsight_env.HINDSIGHT_DB_PASSWORD | length > 0
+          - hindsight_env.HINDSIGHT_LLM_API_KEY | length > 0
         fail_msg: Run this playbook through `infisical run` (see the usage above).
         quiet: true
       no_log: true
