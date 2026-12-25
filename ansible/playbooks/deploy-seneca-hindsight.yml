@@ -20,6 +20,19 @@
       HINDSIGHT_LLM_MODEL: gpt-6-luna
       HINDSIGHT_LLM_API_KEY: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_LLM_API_KEY') }}"
 
+    # A Garage key of its own, allowed only on this bucket.
+    backup_env:
+      BACKUP_BUCKET: hindsight-backups
+      BACKUP_KEEP_DAYS: "14"
+      RCLONE_CONFIG_GARAGE_TYPE: s3
+      RCLONE_CONFIG_GARAGE_PROVIDER: Other
+      RCLONE_CONFIG_GARAGE_ENDPOINT: https://nietzsche-s3.ison-mirfak.ts.net
+      RCLONE_CONFIG_GARAGE_REGION: garage
+      # The key may not create buckets, which rclone would otherwise try.
+      RCLONE_CONFIG_GARAGE_NO_CHECK_BUCKET: "true"
+      RCLONE_CONFIG_GARAGE_ACCESS_KEY_ID: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_BACKUP_KEY_ID') }}"
+      RCLONE_CONFIG_GARAGE_SECRET_ACCESS_KEY: "{{ lookup('ansible.builtin.env', 'HINDSIGHT_BACKUP_SECRET_KEY') }}"
+
   tasks:
     - name: Require the secrets
       ansible.builtin.assert:
@@ -27,6 +40,8 @@
           - hindsight_env.HINDSIGHT_API_TOKEN | length > 0
           - hindsight_env.HINDSIGHT_DB_PASSWORD | length > 0
           - hindsight_env.HINDSIGHT_LLM_API_KEY | length > 0
+          - backup_env.RCLONE_CONFIG_GARAGE_ACCESS_KEY_ID | length > 0
+          - backup_env.RCLONE_CONFIG_GARAGE_SECRET_ACCESS_KEY | length > 0
         fail_msg: Run this playbook through `infisical run` (see the usage above).
         quiet: true
       no_log: true
@@ -69,3 +84,57 @@
       until: hindsight_health.status == 200
       retries: 60
       delay: 5
+
+    - name: Install the backup script
+      ansible.builtin.copy:
+        src: ../compositions/hindsight/backup.sh
+        dest: "{{ deployment_dir }}/backup.sh"
+        mode: "0700"
+
+    - name: Write the backup settings
+      ansible.builtin.copy:
+        # Unquoted: `docker run --env-file` would keep quotes as part of the value.
+        content: |
+          {% for name, value in backup_env.items() %}
+          {{ name }}={{ value }}
+          {% endfor %}
+        dest: "{{ deployment_dir }}/backup.env"
+        mode: "0600"
+      no_log: true
+
+    - name: Install the backup service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/hindsight-backup.service
+        content: |
+          [Unit]
+          Description=Back up Hindsight to Garage
+          After=docker.service network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          ExecStart={{ deployment_dir }}/backup.sh
+        mode: "0644"
+
+    # 01:30 UTC precedes Longhorn's backups to the same Garage (02:00 on).
+    - name: Install the backup timer
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/hindsight-backup.timer
+        content: |
+          [Unit]
+          Description=Back up Hindsight every night
+
+          [Timer]
+          OnCalendar=*-*-* 01:30:00 UTC
+          Persistent=true
+
+          [Install]
+          WantedBy=timers.target
+        mode: "0644"
+
+    - name: Enable the backup timer
+      ansible.builtin.systemd_service:
+        name: hindsight-backup.timer
+        daemon_reload: true
+        enabled: true
+        state: started

@@ -37,6 +37,30 @@ Longhorn's backup target.
 | AdGuard TLS certificates (DoT for CoreDNS, `dns.<host>.oisd.dev`) | AdGuard on sarasate, peirce, soteria | CoreDNS and Traefik verify the `<host>.ison-mirfak.ts.net` names, so an expired AdGuard certificate breaks cluster DNS (falls through to the next AdGuard) and those routes. |
 | WireBOS host services on the LAN | wirebos LXC, Docker Compose | Left as is: home-automation devices on the LAN use them. |
 
+## Restoring Hindsight
+
+`hindsight-backup.timer` on seneca dumps the database to the Garage bucket
+`hindsight-backups` at 01:30 UTC and keeps 14 days. Check it with
+`systemctl list-timers hindsight-backup.timer` and
+`journalctl -u hindsight-backup`; run it now with
+`sudo systemctl start hindsight-backup`. To restore, as root on seneca:
+
+```sh
+cd /opt/oisd/hindsight
+rclone() { docker run --rm --network host --env-file backup.env rclone/rclone:1.76.1 "$@"; }
+rclone lsl garage:hindsight-backups
+rclone cat garage:hindsight-backups/<file> > /root/hindsight.dump
+docker compose stop hindsight
+docker exec hindsight-db dropdb -U hindsight --force hindsight
+docker exec hindsight-db createdb -U hindsight hindsight
+docker exec -i hindsight-db pg_restore -U hindsight -d hindsight --exit-on-error < /root/hindsight.dump
+docker compose up -d
+rm /root/hindsight.dump
+```
+
+On a new host, run `deploy-seneca-hindsight.yml` first. Its secrets, including
+the Garage key, are in Infisical and not in the backup.
+
 ## Clients that used the removed `*.ison-mirfak.ts.net` app names
 
 The Tailscale Ingresses for `ai`, `cpa`, `atuin`, `atuin-ai`, `budget`,

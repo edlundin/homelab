@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+- **feat**: Back up Hindsight's database to Garage every night, keeping 14 days, and document the restore. ([pending])
 - **feat**: Run Hindsight, the coding agents' shared memory, on seneca with Docker Compose and serve it at `hindsight.oisd.dev` over verified HTTPS through seneca's Tailscale Serve on 18888, with `gpt-6-luna` through CLIProxyAPI as its model. ([pending])
 
 ## 2026-12-21
