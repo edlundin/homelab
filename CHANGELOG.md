@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26
+
+- **fix**: Grow SoulSync's data volume from 3 GiB to 8 GiB; database backups had filled it to 90%, and the 2026-12-24 backup failed for lack of space. ([pending])
+
 ## 2026-12-25
 
 - **fix**: Let mise install Ansible again, after it began rejecting the old `uvx = false` setting. ([pending])
