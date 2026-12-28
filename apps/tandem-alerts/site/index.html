@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tandem Alerts</title>
+  <meta name="theme-color" content="#f4ede0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12302c" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <img src="icon.png" alt="" width="96" height="96">
+    <h1>Tandem Alerts</h1>
+    <section id="install" hidden>
+      <p>iPhone allows alerts only from pages on the Home Screen.</p>
+      <ol>
+        <li>Tap Share in Safari, then <strong>Add to Home Screen</strong>. Keep <strong>Open as Web App</strong> on.</li>
+        <li>Open <strong>Tandem Alerts</strong> from the Home Screen.</li>
+      </ol>
+    </section>
+    <section id="setup" hidden>
+      <p id="status" role="status">Get an alert when a login is waiting for you.</p>
+      <button id="enable">Turn on alerts</button>
+      <a id="send" class="button" hidden>Send to Tandem</a>
+    </section>
+    <section id="requests" hidden>
+      <p>A login is waiting for your approval.</p>
+      <a class="button" href="tandem://requests">Open Tandem</a>
+    </section>
+  </main>
+</body>
+</html>

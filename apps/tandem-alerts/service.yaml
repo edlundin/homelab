@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tandem-alerts
+  namespace: tandem-alerts
+  labels:
+    app.kubernetes.io/name: tandem-alerts
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: tandem-alerts
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

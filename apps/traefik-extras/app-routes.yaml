@@ -132,3 +132,30 @@ spec:
           port: 6379
   tls:
     secretName: wildcard-tls-oisd
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: tandem-alerts
+  namespace: traefik
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      name: Tandem Alerts
+      group: Applications
+      conditions:
+        - "[STATUS] == 200"
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`tandem.oisd.dev`)
+      kind: Rule
+      services:
+        - name: tandem-alerts
+          namespace: tandem-alerts
+          port: 8080
+      middlewares:
+        - name: default-chain
+          namespace: traefik
+  tls:
+    secretName: wildcard-tls-oisd

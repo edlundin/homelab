@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- **feat**: Serve the Tandem Alerts page at tandem.oisd.dev, so the Mac's SSH agent can alert the iPhone without a push server or a paid Apple account. ([pending])
 - **docs**: Record the least-privilege tailnet policy, under which every new service, port or machine needs its own grant. ([pending])
 - **feat**: Add a SideStore reflector on the tailnet, so the iPhone can refresh apps without leaving Tailscale for LocalDevVPN. ([pending])
 - **fix**: Stop K3s on sarasate from exiting, several times a day, when its SSD stalls for more than 10 seconds, and renew its leases every 10 seconds instead of 2 to save writes. ([pending])

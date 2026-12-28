@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tandem-alerts
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    # Joins the Istio ambient mesh (apps/istio/README.md).
+    istio.io/dataplane-mode: ambient
+    app.kubernetes.io/name: tandem-alerts
