@@ -1,0 +1,12 @@
+# The node's Tailscale identity. Losing it changes the address set in SideStore.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tailscale-state
+  namespace: sidestore-vpn
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 128Mi

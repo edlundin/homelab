@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sidestore-vpn
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    # Not in the Istio ambient mesh: the pod rewrites raw IP packets, and the
+    # mesh's traffic redirection would interfere with its NAT rules.
+    app.kubernetes.io/name: sidestore-vpn

@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sidestore-vpn
+  namespace: sidestore-vpn
+  labels:
+    app.kubernetes.io/name: sidestore-vpn
+  annotations:
+    homelab.oisd.dev/description: Sends SideStore's packets back to the iPhone over Tailscale, so apps refresh without LocalDevVPN
+spec:
+  # One Tailscale identity, so never two pods at once.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sidestore-vpn
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sidestore-vpn
+    spec:
+      serviceAccountName: sidestore-vpn
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Kubelet rejects this sysctl in the pod spec by default. It only
+        # changes the pod's own network namespace, and runs the official image.
+        - name: ip-forward
+          image: tailscale/tailscale
+          command: [sh, -c, "echo 1 > /proc/sys/net/ipv4/ip_forward"]
+          securityContext:
+            privileged: true
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 32Mi}
+      containers:
+        - name: sidestore-vpn
+          image: ghcr.io/jayjxon/sidestore-vpn-tailscale
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TS_HOSTNAME
+              value: sidestore-vpn
+            # Only used for the first login; afterwards the volume holds the identity.
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef: {name: sidestore-vpn, key: TS_AUTHKEY, optional: true}
+            - name: TS_AUTH_ONCE
+              value: "true"
+            # Keep state on the volume, so the pod needs no Kubernetes API access.
+            - name: TS_KUBE_SECRET
+              value: ""
+            - name: TS_ACCEPT_DNS
+              value: "false"
+            # Source NAT would hide the phone's address, and the reflector
+            # would send packets to itself instead of the phone.
+            - name: TS_EXTRA_ARGS
+              value: --snat-subnet-routes=false
+          # The entrypoint does not notice when the reflector process dies.
+          livenessProbe:
+            exec:
+              command: [ping, -c1, -W2, 10.7.0.1]
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: [tailscale, --socket=/tmp/tailscaled.sock, ip, "-4"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [NET_ADMIN, NET_RAW]
+          volumeMounts:
+            - name: state
+              mountPath: /var/lib/tailscale
+            - name: tun
+              mountPath: /dev/net/tun
+            - name: tmp
+              mountPath: /tmp
+            # iptables lock file.
+            - name: run
+              mountPath: /run
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: tailscale-state
+        - name: tun
+          hostPath:
+            path: /dev/net/tun
+            type: CharDevice
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi
+        - name: run
+          emptyDir:
+            sizeLimit: 8Mi

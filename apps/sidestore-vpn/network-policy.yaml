@@ -1,0 +1,40 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sidestore-vpn
+  namespace: sidestore-vpn
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  # The phone arrives inside the Tailscale tunnel, which the pod opens itself.
+  ingress: []
+  egress:
+    # DNS, and Tailscale's direct connections, which use any address and port.
+    - ports:
+        - protocol: UDP
+    # DNS over TCP, for large answers.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: TCP
+          port: 53
+    # Tailscale's control and relay servers; no private-network access.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
