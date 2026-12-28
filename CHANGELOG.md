@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28
+
+- **chore**: Store the nightly Proxmox backups on the RAID on sarasate instead of nietzsche's worn SSDs, and record that manual setup. ([pending])
+
 ## 2026-12-25
 
 - **fix**: Let mise install Ansible again, after it began rejecting the old `uvx = false` setting. ([pending])
