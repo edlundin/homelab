@@ -7,11 +7,6 @@ resources:
   - database-bootstrap-job.yaml
   - external-secret-postgres.yaml
   - external-secret-tls.yaml
-  - atuin-ai-configmap.yaml
-  - atuin-ai-secrets-sealed.yaml
-  - atuin-ai-deployment.yaml
-  - atuin-ai-service.yaml
-  - atuin-ai-ingress.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
@@ -24,7 +19,3 @@ images:
     newName: docker.io/postgres
     newTag: 18-alpine
     digest: sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
-  - name: ghcr.io/atuinsh/atuin-ai-server
-    newName: ghcr.io/atuinsh/atuin-ai-server
-    newTag: latest
-    digest: sha256:4bc7c47b2fd932f11727697a6480ca4af7efc2b6ff68ed135e554fbb974adfe8

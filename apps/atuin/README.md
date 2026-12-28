@@ -34,35 +34,3 @@ do not enter shell history. Registration is initially enabled so the intended
 accounts can be created. After they exist, set `ATUIN_OPEN_REGISTRATION` to
 `"false"` in `deployment.yaml`.
 
-## Atuin AI
-
-The [`atuin-ai-server`](https://github.com/atuinsh/atuin-ai-server) gateway is
-available at:
-
-- `https://atuin-ai.oisd.dev`
-- `https://atuin-ai.oisd.dev`
-
-It translates Atuin's OSS AI protocol to the OpenAI-compatible 9router service
-inside the cluster. The `gpt-4.1` alias selects the upstream model
-`gh/gpt-4.1` through GitHub Copilot; the model must continue to support tool calling.
-
-Two credentials are intentionally kept separate:
-
-- `CHAT_API_KEY` authenticates the gateway to 9router and remains server-side.
-- `AUTH_TOKEN` authenticates Atuin clients to the gateway and belongs in each
-  client's local configuration.
-
-Configure a client with the `AUTH_TOKEN` from the `atuin-ai-secrets` Secret:
-
-```toml
-[ai]
-enabled = true
-endpoint = "https://atuin-ai.oisd.dev"
-endpoint_protocol = "oss"
-api_token = "<AUTH_TOKEN>"
-model = "gpt-4.1"
-```
-
-A ChatGPT subscription is not an OpenAI API credential and cannot be used as
-the upstream for this gateway. Use an OpenAI-compatible endpoint and API key,
-such as the configured 9router service.

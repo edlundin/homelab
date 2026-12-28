@@ -30,7 +30,6 @@ Longhorn's backup target.
 | --- | --- | --- |
 | T3 Code LAN access | each host's T3 settings | Off (`t3 up --no-lan --yes`, 2026-12-03): T3 listens on `127.0.0.1:3773` only, behind Tailscale Serve on `:18443`. |
 | T3 environment links | `t3 environment list` on each host | hypatia, sarasate and seneca link each other at `https://t3.<host>.oisd.dev`, with `https://<host>.ison-mirfak.ts.net:18443` as second address. Links to and from tour still use the `ts.net` address; re-link them once tour is online (below). |
-| Atuin AI endpoint `https://atuin-ai.oisd.dev` | `~/.config/atuin/config.toml` on hypatia (dotfiles repo, untracked), seneca, sarasate | Previous files kept as `config.toml.bak-20261203` on seneca and sarasate. |
 | Garage live compose file | `/opt/oisd/s3/docker-compose.yml` on nietzsche-s3 | Edited to match the template on 2026-12-03; previous file `docker-compose.yml.bak-20261203`. |
 | SoulSync Spotify redirect URI | Spotify developer dashboard, SoulSync settings | `https://soulsync.oisd.dev/callback`. |
 | Tailnet policy | Tailscale admin console | The operator's `tag:k8s` proxies must reach `sarasate:18443` (T3 egress proxy) and advertise the `k3s-cluster-ha` Service. |
