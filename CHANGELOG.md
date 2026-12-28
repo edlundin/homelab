@@ -7,6 +7,10 @@
 - **fix**: Create the k3s node's and the S3 container's disks directly on the ZFS storage `services` with 16 KB blocks; as image files with 128 KB blocks they multiplied SSD writes. ([pending])
 - **chore**: Store the nightly Proxmox backups on the RAID on sarasate instead of nietzsche's worn SSDs, and record that manual setup. ([pending])
 
+## 2026-12-26
+
+- **fix**: Grow SoulSync's data volume from 3 GiB to 8 GiB; database backups had filled it to 90%, and the 2026-12-24 backup failed for lack of space. ([pending])
+
 ## 2026-12-25
 
 - **fix**: Let mise install Ansible again, after it began rejecting the old `uvx = false` setting. ([pending])

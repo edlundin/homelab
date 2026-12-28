@@ -39,10 +39,10 @@ metadata:
   labels:
     app.kubernetes.io/name: soulsync
   annotations:
-    homelab.oisd.dev/storage-basis: SoulSync control data is measured at about 198Mi; 3Gi is a trial tripwire with about 2.8Gi headroom for the database and config.
+    homelab.oisd.dev/storage-basis: SoulSync data measured 2.61Gi on 2026-12-26, mostly the 576Mi database and its backups; five backups should bring it to about 4.2Gi, so 8Gi leaves about 3.8Gi headroom.
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: longhorn
   resources:
     requests:
-      storage: 3Gi
+      storage: 8Gi
