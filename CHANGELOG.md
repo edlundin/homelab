@@ -3,6 +3,7 @@
 ## 2026-12-28
 
 - **feat**: Add a SideStore reflector on the tailnet, so the iPhone can refresh apps without leaving Tailscale for LocalDevVPN. ([pending])
+- **fix**: Stop K3s on sarasate from exiting, several times a day, when its SSD stalls for more than 10 seconds, and renew its leases every 10 seconds instead of 2 to save writes. ([pending])
 - **chore**: Remove the Atuin AI gateway, its route, credentials and image updates; Atuin's history sync stays. ([pending])
 - **fix**: Create the k3s node's and the S3 container's disks directly on the ZFS storage `services` with 16 KB blocks; as image files with 128 KB blocks they multiplied SSD writes. ([pending])
 - **chore**: Store the nightly Proxmox backups on the RAID on sarasate instead of nietzsche's worn SSDs, and record that manual setup. ([pending])

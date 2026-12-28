@@ -17,6 +17,7 @@ uvx --from ansible-core ansible-playbook -i inventory/inventory.ini playbooks/<p
 | Tailscale Serve HTTPS listeners on nietzsche (Proxmox), nietzsche-s3 (Garage S3 and web UI), wirebos (API), hypatia, seneca, sarasate and heraclitus (T3 Code), seneca (Hindsight) | `inventory/host_vars/<host>.yml` | `configure-tailscale-serve.yml` (touches only the declared ports) |
 | Hindsight (coding agents' memory) and its PostgreSQL on seneca, in `/opt/oisd/hindsight` | `compositions/hindsight/docker-compose.yml`; secrets in Infisical (OISD, `prod`, `/hindsight`) | `deploy-seneca-hindsight.yml`, run through `infisical run` (usage in the file) |
 | `fs.inotify.max_user_instances = 1024` for istio-cni | `configure-k3s-nodes.yml` | same; add `-K` for sarasate's sudo |
+| Longer K3s lease times (60 s, renewed every 10 s, 45 s to succeed), so stalls of sarasate's SSD no longer make K3s exit and etcd writes less | `configure-k3s-nodes.yml` | same; needs `-K`, and restarts K3s when the file changes |
 | Garage published on `127.0.0.1` only, image `v2.5.0` | `compositions/s3/garage/docker-compose.yml.j2` | `deploy-nietzsche-s3.yml` (stops the stack first: S3 is down for the restart) |
 
 The Serve listeners and the Garage binding depend on each other: Garage is no
@@ -37,6 +38,7 @@ Longhorn's backup target.
 | AdGuard TLS certificates (DoT for CoreDNS, `dns.<host>.oisd.dev`) | AdGuard on sarasate, peirce, soteria | CoreDNS and Traefik verify the `<host>.ison-mirfak.ts.net` names, so an expired AdGuard certificate breaks cluster DNS (falls through to the next AdGuard) and those routes. |
 | Proxmox backup storage `raid-backups` and the two nightly backup jobs | nietzsche, `/etc/pve/storage.cfg` and `/etc/pve/jobs.cfg` | NFSv3 to the RAID on sarasate (`192.168.2.1:/srv/nfs/raid`, folder `proxmox/dump`) since 2026-12-28, so backups survive losing nietzsche's SSDs. |
 | ZFS write settings on pool `services` | nietzsche: `zfs set recordsize=16K services`; `blocksize 16k` and `sparse 1` for storage `services` in `/etc/pve/storage.cfg`; `/etc/tmpfiles.d/zfs-txg-timeout.conf` (flush every 15 s instead of 5) | Set on 2026-12-28 to cut SSD writes. Block sizes only affect data written afterwards. Up to 15 s of writes that apps did not force to disk can be lost in a power cut. |
+| btrfs `discard=async` | sarasate, `/etc/fstab` | Set on 2026-12-28 so that saves do not wait for the SSD to erase freed blocks. Previous file: `/etc/fstab.bak-20261228`. |
 | WireBOS host services on the LAN | wirebos LXC, Docker Compose | Left as is: home-automation devices on the LAN use them. |
 
 ## Restoring Hindsight

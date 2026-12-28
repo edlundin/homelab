@@ -24,3 +24,43 @@
       ansible.builtin.command: sysctl -p /etc/sysctl.d/90-inotify.conf
       when: inotify_conf.changed
       changed_when: true
+
+- name: Configure the k3s server
+  hosts: sarasate
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Create the k3s config directory
+      ansible.builtin.file:
+        path: /etc/rancher/k3s/config.yaml.d
+        state: directory
+        mode: "0755"
+
+    - name: Give k3s more time to renew its leases, and renew them less often
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml.d/10-leader-election.yaml
+        content: |
+          # This disk can stall for over 10 s, the default time K3s has to renew its
+          # leases before it exits. There is only one server, so waiting longer is safe.
+          # Renewing every 10 s instead of 2 also saves writes to etcd.
+          kube-controller-manager-arg:
+            - leader-elect-lease-duration=60s
+            - leader-elect-renew-deadline=45s
+            - leader-elect-retry-period=10s
+          kube-scheduler-arg:
+            - leader-elect-lease-duration=60s
+            - leader-elect-renew-deadline=45s
+            - leader-elect-retry-period=10s
+          kube-cloud-controller-manager-arg:
+            - leader-elect-lease-duration=60s
+            - leader-elect-renew-deadline=45s
+            - leader-elect-retry-period=10s
+        mode: "0644"
+      register: k3s_leases
+
+    # The API is down for up to a minute; running pods keep running.
+    - name: Restart k3s
+      ansible.builtin.systemd_service:
+        name: k3s
+        state: restarted
+      when: k3s_leases.changed
