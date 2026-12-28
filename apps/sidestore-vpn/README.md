@@ -10,16 +10,13 @@ It runs [jayjxon/sidestore-vpn-tailscale](https://github.com/jayjxon/sidestore-v
 
 ## Setup
 
-1. In the Tailscale admin console, add this to the tailnet policy.
-   `100.125.100.82` is the iPhone, `diogenes`. The second grant is needed
-   because returned packets reach the phone as new connections.
+1. The tailnet policy must define `tag:sidestore` and let the reflector reach
+   the iPhone, `diogenes`. The grant is needed because returned packets reach
+   the phone as new connections. The phone is an admin device, so the policy
+   already lets it reach the reflector.
 
    ```json
-   "tagOwners": {"tag:sidestore": ["autogroup:admin"]},
-   "grants": [
-     {"src": ["100.125.100.82"], "dst": ["tag:sidestore"], "ip": ["tcp:*", "icmp:*"]},
-     {"src": ["tag:sidestore"], "dst": ["100.125.100.82"], "ip": ["tcp:*", "icmp:*"]}
-   ]
+   {"src": ["tag:sidestore"], "dst": ["diogenes"], "ip": ["tcp:49152-65535"]}
    ```
 
 2. Generate an auth key: one-off, not ephemeral, tagged `tag:sidestore`. Store

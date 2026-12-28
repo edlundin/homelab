@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- **docs**: Record the least-privilege tailnet policy, under which every new service, port or machine needs its own grant. ([pending])
 - **feat**: Add a SideStore reflector on the tailnet, so the iPhone can refresh apps without leaving Tailscale for LocalDevVPN. ([pending])
 - **fix**: Stop K3s on sarasate from exiting, several times a day, when its SSD stalls for more than 10 seconds, and renew its leases every 10 seconds instead of 2 to save writes. ([pending])
 - **chore**: Remove the Atuin AI gateway, its route, credentials and image updates; Atuin's history sync stays. ([pending])
