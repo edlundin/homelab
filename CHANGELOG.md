@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- **fix**: Create the k3s node's and the S3 container's disks directly on the ZFS storage `services` with 16 KB blocks; as image files with 128 KB blocks they multiplied SSD writes. ([pending])
 - **chore**: Store the nightly Proxmox backups on the RAID on sarasate instead of nietzsche's worn SSDs, and record that manual setup. ([pending])
 
 ## 2026-12-25

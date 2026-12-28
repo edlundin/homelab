@@ -209,7 +209,7 @@ resource "proxmox_virtual_environment_vm" "k3s_node" {
   }
 
   disk {
-    datastore_id = var.diskimages_storage
+    datastore_id = var.zfs_disk_storage
     import_from  = proxmox_virtual_environment_download_file.debian_13_genericcloud.id
     interface    = "virtio0"
     iothread     = true
@@ -293,7 +293,7 @@ resource "proxmox_virtual_environment_container" "service" {
   }
 
   disk {
-    datastore_id = var.diskimages_storage
+    datastore_id = var.zfs_disk_storage
     size         = each.value.disk_size
   }
 

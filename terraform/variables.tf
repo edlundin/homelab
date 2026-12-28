@@ -21,8 +21,14 @@ variable "ssh_public_keys" {
 }
 
 variable "diskimages_storage" {
-  description = "Proxmox datastore for VM disks, cloud-init snippets, and LXC rootfs"
+  description = "Proxmox datastore for cloud-init disks and snippets, and OS images"
   type        = string
+}
+
+variable "zfs_disk_storage" {
+  description = "Proxmox ZFS datastore for VM disks and LXC rootfs: 16 KB blocks avoid the heavy SSD writes of image files on ZFS, and containers get snapshot backups"
+  type        = string
+  default     = "services"
 }
 
 variable "k3s_token" {

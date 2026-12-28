@@ -36,6 +36,7 @@ Longhorn's backup target.
 | Tailnet policy | Tailscale admin console | The operator's `tag:k8s` proxies must reach `sarasate:18443` (T3 egress proxy) and advertise the `k3s-cluster-ha` Service. |
 | AdGuard TLS certificates (DoT for CoreDNS, `dns.<host>.oisd.dev`) | AdGuard on sarasate, peirce, soteria | CoreDNS and Traefik verify the `<host>.ison-mirfak.ts.net` names, so an expired AdGuard certificate breaks cluster DNS (falls through to the next AdGuard) and those routes. |
 | Proxmox backup storage `raid-backups` and the two nightly backup jobs | nietzsche, `/etc/pve/storage.cfg` and `/etc/pve/jobs.cfg` | NFSv3 to the RAID on sarasate (`192.168.2.1:/srv/nfs/raid`, folder `proxmox/dump`) since 2026-12-28, so backups survive losing nietzsche's SSDs. |
+| ZFS write settings on pool `services` | nietzsche: `zfs set recordsize=16K services`; `blocksize 16k` and `sparse 1` for storage `services` in `/etc/pve/storage.cfg`; `/etc/tmpfiles.d/zfs-txg-timeout.conf` (flush every 15 s instead of 5) | Set on 2026-12-28 to cut SSD writes. Block sizes only affect data written afterwards. Up to 15 s of writes that apps did not force to disk can be lost in a power cut. |
 | WireBOS host services on the LAN | wirebos LXC, Docker Compose | Left as is: home-automation devices on the LAN use them. |
 
 ## Restoring Hindsight
