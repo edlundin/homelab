@@ -16,19 +16,25 @@ function show() {
   if (requests) location.href = "tandem://requests";
 }
 
+// Subscribing normally takes a second or two, but iOS may never answer if its push service is down.
+const giveUp = () => new Promise((_, reject) => {
+  setTimeout(() => reject(new Error("Apple's push service did not answer. Check the connection, then try again.")), 20_000);
+});
+
 async function subscribe() {
   if (!window.pushManager) throw new Error("Alerts need iOS 18.4 or later.");
   // First, because iOS shows this prompt only right after a tap.
   if (await Notification.requestPermission() !== "granted") {
     throw new Error("Notifications are off. Allow them for Tandem Alerts in Settings, then try again.");
   }
-  // Tandem's Mac signs with this key. Making a new one each time means the page never has to store it.
+  // The Mac signs its alerts with this key. Making a new one each time means the page never has to store it.
   const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-  await (await window.pushManager.getSubscription())?.unsubscribe();
-  const subscription = await window.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: await crypto.subtle.exportKey("raw", keys.publicKey),
-  });
+  const applicationServerKey = await crypto.subtle.exportKey("raw", keys.publicKey);
+  const replace = async () => {
+    await (await window.pushManager.getSubscription())?.unsubscribe();
+    return window.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+  };
+  const subscription = await Promise.race([replace(), giveUp()]);
   const settings = {
     page: location.origin + location.pathname,
     endpoint: subscription.endpoint,
