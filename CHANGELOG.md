@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- **fix**: Stop Argo CD from re-syncing the CLIProxyAPI application in a loop over an empty setting it never stores. ([pending])
 - **fix**: Show an error on the Tandem Alerts page when Apple's push service does not answer, instead of waiting forever. ([pending])
 - **feat**: Serve the Tandem Alerts page at tandem.oisd.dev, so the Mac's SSH agent can alert the iPhone without a push server or a paid Apple account. ([pending])
 - **docs**: Record the least-privilege tailnet policy, under which every new service, port or machine needs its own grant. ([pending])
