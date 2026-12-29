@@ -10,9 +10,10 @@ Coding agents sign commits, log in to servers and use sudo only after the owner 
 
 ## How an approval works
 
-1. A machine's tool, `agent-access`, asks OpenBao for a pass. A
+1. An agent runs plain `git commit` or `ssh`. A standard SSH agent on that machine, `agent-access`, holds no
+   keys: it asks OpenBao for a pass to sign with them. A
    [control group](https://openbao.org/docs/concepts/control-groups/) holds the request.
-2. The owner gets a link through Apprise on soteria. The agent's output shows it too.
+2. The owner gets a link through Apprise on soteria. It is also in `journalctl --user -u agent-access`.
 3. The page asks for the passkey every time, then shows what OpenBao knows about the request.
 4. After the approval, OpenBao hands the machine the pass. Keys never leave OpenBao.
 
@@ -24,6 +25,12 @@ Unanswered requests expire after 5 minutes. **End all access now** on the page r
   can get through the `docker` group, and anyone who can push to this repository.
 - While a pass is valid, every program of that user on the machine can use it.
 - The reason and command on the page come from the agent. The machine and the kind of access do not.
+
+## Machines
+
+`ansible/playbooks/enroll-agent-machine.yml` installs the agent. `agent_ssh_hosts` in the machine's host_vars
+lists the servers it may be used for, and `extra_authorized_keys` in a server's host_vars makes it trust the
+machine's key. On the machine, `agent-access status` shows what is approved and `agent-access end` gives it up.
 
 ## Setup
 

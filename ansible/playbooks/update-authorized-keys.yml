@@ -10,7 +10,7 @@
     # A host lists the labels of keys it must not trust in `untrusted_keys`.
     managed_keys: >-
       {{ lookup('ansible.builtin.file', '../files/authorized_keys').splitlines()
-         | reject('search', ' (' ~ (untrusted_keys | default([]) | map('regex_escape') | join('|')) ~ ')$') | list }}
+         | reject('search', ' (' ~ (untrusted_keys | default([]) | map('regex_escape') | join('|')) ~ ')$') | list + (extra_authorized_keys | default([])) }}
     authorized_keys: "{{ ansible_facts['user_dir'] }}/.ssh/authorized_keys"
     # Proxmox links the file into /etc/pve, which manages ownership itself and refuses the rename
     # that Ansible normally uses to replace a file.
