@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 
+- **feat**: Name the SSH keys after the device that holds them, with `+macbook` or `+iphone` in the address. ([pending])
 - **feat**: Replace the Secretive SSH key with Tandem's Mac and iPhone keys on every host, and let Ansible and Terraform use Tandem directly. ([pending])
 - **feat**: Trust the iPhone's terminal key on heraclitus too, and keep Proxmox's root key off it. ([pending])
 - **fix**: Prove that a new key logs in before the authorized-keys playbook removes the old ones, and keep Proxmox's link into `/etc/pve`. ([pending])
