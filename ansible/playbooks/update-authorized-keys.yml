@@ -1,7 +1,21 @@
 ---
+# To replace the Mac: update files/authorized_keys with the new keys, then run this with any key the
+# hosts still accept, such as the YubiKey's.
 - name: Update authorized keys for the connected account
-  hosts: hosts
+  # hypatia is the Mac that runs this. It trusts no keys, and should not start to.
+  hosts: hosts:!hypatia
   gather_facts: true
+
+  vars:
+    # A host lists the labels of keys it must not trust in `untrusted_keys`.
+    managed_keys: >-
+      {{ lookup('ansible.builtin.file', '../files/authorized_keys').splitlines()
+         | reject('search', ' (' ~ (untrusted_keys | default([]) | map('regex_escape') | join('|')) ~ ')$') | list }}
+    authorized_keys: "{{ ansible_facts['user_dir'] }}/.ssh/authorized_keys"
+    # Proxmox links the file into /etc/pve, which manages ownership itself and refuses the rename
+    # that Ansible normally uses to replace a file.
+    is_link: "{{ current.stat.islnk | default(false) }}"
+    target: "{{ current.stat.lnk_source if is_link else authorized_keys }}"
 
   tasks:
     - name: Ensure the SSH directory exists
@@ -12,10 +26,55 @@
         group: "{{ ansible_facts['user_gid'] }}"
         mode: "0700"
 
-    - name: Install the managed authorized keys
+    - name: Look for existing authorized keys
+      ansible.builtin.stat:
+        path: "{{ authorized_keys }}"
+      register: current
+
+    - name: Read the existing authorized keys
+      ansible.builtin.slurp:
+        src: "{{ authorized_keys }}"
+      register: existing
+      when: current.stat.exists
+
+    - name: Add the managed keys next to the existing ones
       ansible.builtin.copy:
-        src: ../files/authorized_keys
-        dest: "{{ ansible_facts['user_dir'] }}/.ssh/authorized_keys"
-        owner: "{{ ansible_facts['user_uid'] }}"
-        group: "{{ ansible_facts['user_gid'] }}"
-        mode: "0600"
+        content: "{{ (managed_keys + (existing.content | default('') | b64decode).splitlines()) | unique | join('\n') }}\n"
+        dest: "{{ target }}"
+        owner: "{{ omit if is_link else ansible_facts['user_uid'] }}"
+        group: "{{ omit if is_link else ansible_facts['user_gid'] }}"
+        mode: "{{ omit if is_link else '0600' }}"
+        unsafe_writes: "{{ is_link }}"
+
+    # A host that fails here keeps its old keys. The algorithm rules out every key but Tandem's.
+    - name: Prove that a Tandem key logs in
+      ansible.builtin.command:
+        argv:
+          - ssh
+          - -T
+          - -oBatchMode=yes
+          - -oConnectTimeout=10
+          - -oControlPath=none
+          - -oForwardAgent=no
+          - -oIdentitiesOnly=yes
+          - -oIdentityAgent=~/.tandem/agent.sock
+          - -oIdentityFile=~/.ssh/tandem_personal.pub
+          - -oIdentityFile=~/.ssh/tandem_phone.pub
+          - -oPubkeyAcceptedAlgorithms=ecdsa-sha2-nistp256
+          - -oPreferredAuthentications=publickey
+          - "-p{{ ansible_port | default(22) }}"
+          - "{{ ansible_user }}@{{ ansible_host }}"
+          - "true"
+      delegate_to: localhost
+      # One approval at a time, so that none expires behind another.
+      throttle: 1
+      changed_when: false
+
+    - name: Remove every key that is not managed
+      ansible.builtin.copy:
+        content: "{{ managed_keys | join('\n') }}\n"
+        dest: "{{ target }}"
+        owner: "{{ omit if is_link else ansible_facts['user_uid'] }}"
+        group: "{{ omit if is_link else ansible_facts['user_gid'] }}"
+        mode: "{{ omit if is_link else '0600' }}"
+        unsafe_writes: "{{ is_link }}"

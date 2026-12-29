@@ -2,3 +2,7 @@
 tailscale_serve:
   - port: 18443
     target: http://127.0.0.1:3773   # T3 Code (t3.heraclitus.oisd.dev)
+
+# Left out when playbooks/update-authorized-keys.yml deploys files/authorized_keys.
+untrusted_keys:
+  - root@nietzsche
