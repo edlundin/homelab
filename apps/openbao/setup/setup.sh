@@ -1,0 +1,32 @@
+#!/bin/sh
+# Sets up OpenBao after a deployment or a change to settings.json. Usage, with cluster access:
+#   setup/setup.sh                  apply settings.json
+#   setup/setup.sh passkey-link     print a link that lets the owner add a passkey
+#   setup/setup.sh enroll <machine> print new credentials for a machine, as JSON
+set -eu
+cd "$(dirname "$0")"
+kube() { kubie exec OISD openbao -- kubectl "$@"; }
+STATE=$(mktemp -d)
+export STATE
+trap 'kill $(jobs -p) 2>/dev/null; rm -rf "${STATE:?}"' EXIT
+if kube get secret openbao-setup >/dev/null 2>&1; then
+  for file in recovery.json client.json; do
+    kube get secret openbao-setup -o "go-template={{with index .data \"$file\"}}{{. | base64decode}}{{end}}" > "$STATE/$file"
+  done
+fi
+POCKET_ID_KEY=$(kube get secret openbao-secrets -o 'go-template={{index .data "STATIC_API_KEY" | base64decode}}')
+export POCKET_ID_KEY
+kube port-forward pod/openbao-0 18200:8200 >/dev/null 2>&1 &
+kube port-forward deployment/pocket-id 11411:1411 >/dev/null 2>&1 &
+sleep 4
+status=0
+python3 configure.py "$@" || status=$?
+# Kept even after a failure, because the recovery key is shown only once.
+set --
+for file in recovery.json client.json; do
+  if [ -s "$STATE/$file" ]; then set -- "$@" "--from-file=$STATE/$file"; fi
+done
+if [ $# -gt 0 ]; then
+  kube create secret generic openbao-setup "$@" --dry-run=client -o yaml | kube apply -f - >/dev/null
+fi
+exit $status

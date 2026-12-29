@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30
+
+- **feat**: Add OpenBao at `bao.oisd.dev`, which lets coding agents sign commits, log in to servers and use sudo only after an approval with a passkey, and Pocket ID at `id.oisd.dev` for that sign-in. ([pending])
+
 ## 2026-12-29
 
 - **feat**: Name the SSH keys after the device that holds them, with `+macbook` or `+iphone` in the address. ([pending])

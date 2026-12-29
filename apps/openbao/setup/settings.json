@@ -1,0 +1,10 @@
+{
+  "owner": "edlundin",
+  "page": "https://bao.oisd.dev",
+  "pocket_id": "https://id.oisd.dev",
+  "machines": {
+    "heraclitus": {
+      "root": "1h"
+    }
+  }
+}

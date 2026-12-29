@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: openbao
+resources:
+  - namespace.yaml
+  - openbao-secrets-sealed.yaml
+  - openbao.yaml
+  - pocket-id.yaml
+  - network-policy.yaml
+# Hashed names, so a changed page or configuration restarts the pod.
+configMapGenerator:
+  - name: openbao-config
+    files:
+      - openbao.hcl
+  - name: openbao-nginx
+    files:
+      - default.conf=nginx.conf
+  - name: openbao-page
+    files:
+      - page/index.html
+      - page/app.js
+      - page/style.css
