@@ -1,0 +1,103 @@
+---
+# enroll-agent-machine.yml - Let a machine's coding agents ask for access. See apps/openbao/README.md.
+# Needs cluster access (kubie context OISD). Usage, from ansible/: ansible-playbook -i inventory/inventory.ini playbooks/enroll-agent-machine.yml -l heraclitus
+# The machine must be listed in apps/openbao/setup/settings.json. Running this again replaces its credentials.
+# It does not change sudo.
+
+- name: Enroll a machine for agent access
+  hosts: heraclitus
+  gather_facts: true
+  tasks:
+    - name: Create the machine's credentials
+      ansible.builtin.command: ../../apps/openbao/setup/setup.sh enroll {{ inventory_hostname }}
+      args:
+        chdir: "{{ playbook_dir }}"
+      delegate_to: localhost
+      register: enrolled
+      changed_when: true
+      no_log: true
+
+    - name: Install the tool
+      ansible.builtin.copy:
+        src: ../files/agent-access
+        dest: /usr/local/bin/agent-access
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+
+    - name: Create the agents' settings directory
+      ansible.builtin.file:
+        path: "{{ ansible_facts['user_dir'] }}/.config/agent-access"
+        state: directory
+        mode: "0700"
+
+    - name: Write the agents' credentials
+      ansible.builtin.copy:
+        content: "{{ (enrolled.stdout_lines | last | from_json).agent | to_json }}"
+        dest: "{{ ansible_facts['user_dir'] }}/.config/agent-access/config.json"
+        mode: "0600"
+      no_log: true
+
+    - name: Write the public keys
+      ansible.builtin.copy:
+        content: "{{ (enrolled.stdout_lines | last | from_json).public[item] }}\n"
+        dest: "{{ ansible_facts['user_dir'] }}/.config/agent-access/{{ item }}.pub"
+        mode: "0644"
+      loop: [git, ssh]
+
+    - name: Install the agent's service
+      ansible.builtin.copy:
+        content: |
+          [Unit]
+          Description=SSH agent for keys in OpenBao
+
+          [Service]
+          ExecStart=/usr/local/bin/agent-access agent
+          Restart=always
+          RestartSec=2
+
+          [Install]
+          WantedBy=default.target
+        dest: /etc/systemd/user/agent-access.service
+        mode: "0644"
+      become: true
+
+    - name: Start the agent
+      ansible.builtin.systemd_service:
+        name: agent-access
+        scope: user
+        daemon_reload: true
+        enabled: true
+        state: restarted
+
+    # ssh to these hosts then works as usual. Other hosts keep their keys.
+    - name: Use the agent for the approved hosts
+      ansible.builtin.copy:
+        content: |
+          Host {{ agent_ssh_hosts | join(' ') }}
+              IdentityAgent /run/user/{{ ansible_facts['user_uid'] }}/agent-access/agent.sock
+              ForwardAgent no
+        dest: /etc/ssh/ssh_config.d/agent-access.conf
+        mode: "0644"
+      become: true
+
+    - name: Create sudo's settings directory
+      ansible.builtin.file:
+        path: /etc/agent-access
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      become: true
+
+    # Separate, so that an agent cannot ask for root in sudo's name.
+    - name: Write sudo's credentials
+      ansible.builtin.copy:
+        content: "{{ (enrolled.stdout_lines | last | from_json).sudo | to_json }}"
+        dest: /etc/agent-access/config.json
+        owner: root
+        group: root
+        mode: "0600"
+      become: true
+      no_log: true

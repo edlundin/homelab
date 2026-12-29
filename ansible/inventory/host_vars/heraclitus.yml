@@ -6,3 +6,6 @@ tailscale_serve:
 # Left out when playbooks/update-authorized-keys.yml deploys files/authorized_keys.
 untrusted_keys:
   - root@nietzsche
+
+# Hosts that the coding agents may log in to after an approval (playbooks/enroll-agent-machine.yml).
+agent_ssh_hosts: [peirce]

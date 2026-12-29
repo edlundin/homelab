@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Lets coding agents sign commits, log in to servers and use sudo after the owner approves.
+
+git, ssh and sudo use it by themselves. Commands for people:
+  agent-access status    show for how long access is still approved
+  agent-access end       give it up now
+  agent-access git|ssh   ask in advance
+
+OpenBao holds the keys and enforces the rules (homelab: apps/openbao).
+"""
+import base64
+import fcntl
+import json
+import os
+import pathlib
+import socket
+import socketserver
+import struct
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ROOT = os.geteuid() == 0
+CONFIG = pathlib.Path("/etc/agent-access" if ROOT else os.path.expanduser("~/.config/agent-access"))
+# In memory only, and gone after a restart.
+STATE = pathlib.Path("/run/agent-access" if ROOT else f"/run/user/{os.getuid()}/agent-access")
+SOCKET = STATE / "agent.sock"
+LONGEST = {"git": "8h", "ssh": "8h", "root": "1h"}
+# OpenBao drops an unanswered request after 5 minutes.
+WAIT = 290
+
+
+class Refused(Exception):
+    pass
+
+
+def settings():
+    return json.loads((CONFIG / "config.json").read_text())
+
+
+def call(path, body=None, token=None, base="/v1/"):
+    request = urllib.request.Request(settings()["url"] + base + path, None if body is None else json.dumps(body).encode(),
+                                     {"Content-Type": "application/json", **({"X-Vault-Token": token} if token else {})})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            raw = response.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as error:
+        raise Refused(f"{path}: {error.code} {error.read().decode(errors='replace')[:200].strip()}") from None
+    except OSError as error:
+        raise Refused(f"cannot reach OpenBao: {error}") from None
+
+
+def saved(kind):
+    """The pass from an earlier approval, if OpenBao still accepts it."""
+    try:
+        token = (STATE / kind).read_text()
+        call("auth/token/lookup-self", token=token)
+        return token
+    except (OSError, Refused):
+        return None
+
+
+def ask(kind, reason, command=""):
+    """Returns a pass, asking the owner if there is none. Requests made at the same time share one."""
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(STATE / f"{kind}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if token := saved(kind):
+            return token
+        config = settings()
+        login = call("auth/approle/login", {"role_id": config["role_id"], "secret_id": config["secret_id"]})
+        meta = {"reason": reason[:300], "command": command[:500], "user": os.environ.get("PAM_USER") or os.environ.get("USER", "")}
+        wrap = call(f"auth/token/create/{config['machine']}-{kind}", {"ttl": LONGEST[kind], "meta": meta},
+                    login["auth"]["client_token"])["wrap_info"]
+        link = f"{config['url']}/#{wrap['accessor']}"
+        what = {"git": "sign commits", "ssh": "log in to servers", "root": "use sudo"}[kind]
+        try:
+            call("notify", {"title": f"{config['machine']} wants to {what}", "body": f"{command or reason}\n\n{link}"[:1000]}, base="/")
+        except (Refused, ValueError):
+            # The link below still works.
+            print("agent-access: could not send the alert", file=sys.stderr)
+        print(f"agent-access: waiting for approval to {what}: {link}", file=sys.stderr, flush=True)
+        until = time.monotonic() + WAIT
+        while time.monotonic() < until:
+            time.sleep(2)
+            try:
+                token = call("sys/wrapping/unwrap", {}, wrap["token"])["auth"]["client_token"]
+            except Refused as error:
+                # Also the answer while nobody has approved yet.
+                if "wrapping token is not valid" in str(error) or "cannot reach" in str(error):
+                    continue
+                raise
+            with open(os.open(STATE / kind, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as file:
+                file.write(token)
+            return token
+        raise Refused("nobody approved the request in time")
+
+
+def string(data):
+    return struct.pack(">I", len(data)) + data
+
+
+def fields(data):
+    """Splits data that is a sequence of SSH strings, as far as it is one."""
+    while len(data) >= 4:
+        size = struct.unpack(">I", data[:4])[0]
+        if len(data) < 4 + size:
+            return
+        yield data[4:4 + size]
+        data = data[4 + size:]
+
+
+def keys():
+    """The public keys in OpenBao, by what they are for."""
+    return {kind: base64.b64decode((CONFIG / f"{kind}.pub").read_text().split()[1]) for kind in ("ssh", "git")}
+
+
+def describe(kind, data, client):
+    """What to show the owner. Only the user name and program are known here, not the server."""
+    try:
+        program = pathlib.Path(f"/proc/{client}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace").strip()
+    except OSError:
+        program = ""
+    if kind == "git":
+        return "Sign a Git commit or tag", program
+    parts = list(fields(data[4 + struct.unpack(">I", data[:4])[0] + 1:]))
+    return f"Log in as {parts[0].decode(errors='replace')}", program
+
+
+def purpose_fits(kind, data):
+    """Keeps the commit key from logging in anywhere, and the login key from signing commits."""
+    if kind == "git":
+        return data.startswith(b"SSHSIG" + string(b"git"))
+    session = struct.unpack(">I", data[:4])[0] if len(data) > 4 else len(data)
+    # RFC 4252, section 7: the session, then a request (50) to log in.
+    return data[4 + session:5 + session] == b"\x32"
+
+
+class Agent(socketserver.StreamRequestHandler):
+    """The ssh-agent protocol, for ssh and ssh-keygen. Signing asks the owner if there is no pass."""
+
+    def handle(self):
+        forwarded = False
+        client = struct.unpack("3i", self.request.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[0]
+        while len(size := self.rfile.read(4)) == 4:
+            length = struct.unpack(">I", size)[0]
+            if not 0 < length <= 256 * 1024:
+                return
+            message = self.rfile.read(length)
+            answer = b"\x05"
+            if message[0] == 11:
+                known = keys()
+                answer = b"\x0c" + struct.pack(">I", len(known)) + b"".join(
+                    string(blob) + string(f"openbao-{kind}".encode()) for kind, blob in known.items())
+            elif message[0] == 13 and not forwarded:
+                answer = self.sign(message[1:], client) or answer
+            elif message[0] == 27:
+                # ssh says here whether a remote machine is behind the requests that follow.
+                parts = list(fields(message[1:]))
+                if parts[:1] == [b"session-bind@openssh.com"] and len(parts) == 4:
+                    forwarded = forwarded or message[-1] != 0
+                    answer = b"\x06"
+            self.wfile.write(string(answer))
+
+    @staticmethod
+    def sign(request, client):
+        try:
+            blob, data = list(fields(request))[:2]
+            kind = next(kind for kind, known in keys().items() if known == blob)
+            if not purpose_fits(kind, data):
+                return None
+            token = ask(kind, *describe(kind, data, client))
+            answer = call(f"transit/sign/{kind}-{settings()['machine']}", {"input": base64.b64encode(data).decode()}, token)
+            signature = base64.b64decode(answer["data"]["signature"].split(":")[2])
+            return b"\x0e" + string(string(b"ssh-ed25519") + string(signature))
+        except (Refused, StopIteration, ValueError, struct.error, OSError) as error:
+            print(f"agent-access: {error!r}", file=sys.stderr, flush=True)
+            return None
+
+
+def serve():
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    SOCKET.unlink(missing_ok=True)
+    os.umask(0o177)
+    server = socketserver.ThreadingUnixStreamServer(str(SOCKET), Agent)
+    server.daemon_threads = True
+    server.serve_forever()
+
+
+def pam():
+    """Exits 0 if sudo may go on. The command comes from the sudo process that is asking."""
+    try:
+        command = pathlib.Path(f"/proc/{os.getppid()}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace").strip()
+    except OSError:
+        command = "unknown"
+    ask("root", f"sudo for {os.environ.get('PAM_USER', 'unknown')}", command)
+
+
+def main(arguments):
+    if arguments[:1] == ["-Y"]:
+        # Git's gpg.ssh.program: ssh-keygen as usual, but with the agent for the key in OpenBao.
+        if str(CONFIG / "git.pub") in map(os.path.expanduser, arguments):
+            os.environ["SSH_AUTH_SOCK"] = str(SOCKET)
+        os.execvp("ssh-keygen", ["ssh-keygen", *arguments])
+    if arguments == ["agent"]:
+        return serve()
+    if arguments == ["pam"]:
+        return pam()
+    if arguments[:1] in (["git"], ["ssh"]):
+        ask(arguments[0], " ".join(arguments[1:]) or "Asked for in advance")
+        return print("approved")
+    if arguments == ["status"]:
+        for kind in LONGEST:
+            if token := saved(kind):
+                print(f"{kind}: {call('auth/token/lookup-self', token=token)['data']['ttl'] // 60} minutes left")
+        return None
+    if arguments == ["end"]:
+        for kind in LONGEST:
+            if token := saved(kind):
+                call("auth/token/revoke-self", {}, token)
+                (STATE / kind).unlink(missing_ok=True)
+        return None
+    print(__doc__.strip(), file=sys.stderr)
+    return 64
+
+
+try:
+    sys.exit(main(sys.argv[1:]))
+except Refused as reason:
+    sys.exit(f"agent-access: {reason}")

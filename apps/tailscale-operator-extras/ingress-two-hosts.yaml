@@ -44,6 +44,8 @@ metadata:
 spec:
   type: LoadBalancer
   loadBalancerClass: tailscale
+  # The tailnet only: node ports would open every app to the LAN as well.
+  allocateLoadBalancerNodePorts: false
   ports:
     - name: websecure
       port: 443

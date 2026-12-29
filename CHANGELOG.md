@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+- **fix**: Close the LAN ports through which Traefik served every `oisd.dev` app outside the tailnet. ([pending])
+- **feat**: Let coding agents on heraclitus use plain `git` and `ssh` with keys that stay in OpenBao. ([pending])
 - **feat**: Add OpenBao at `bao.oisd.dev`, which lets coding agents sign commits, log in to servers and use sudo only after an approval with a passkey, and Pocket ID at `id.oisd.dev` for that sign-in. ([pending])
 
 ## 2026-12-29

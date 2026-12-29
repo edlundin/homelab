@@ -5,14 +5,17 @@
 #   setup/setup.sh enroll <machine> print new credentials for a machine, as JSON
 set -eu
 cd "$(dirname "$0")"
-kube() { kubie exec OISD openbao -- kubectl "$@"; }
+kube() { kubie exec -e OISD openbao -- kubectl "$@"; }
 STATE=$(mktemp -d)
 export STATE
-trap 'kill $(jobs -p) 2>/dev/null; rm -rf "${STATE:?}"' EXIT
-if kube get secret openbao-setup >/dev/null 2>&1; then
+trap 'rm -rf "${STATE:?}"; kill $(jobs -p) 2>/dev/null || true; wait 2>/dev/null || true' EXIT
+existing=$(kube get secret openbao-setup --ignore-not-found -o name)
+if [ -n "$existing" ]; then
   for file in recovery.json client.json; do
     kube get secret openbao-setup -o "go-template={{with index .data \"$file\"}}{{. | base64decode}}{{end}}" > "$STATE/$file"
   done
+  # Never go on without it: saving below would erase the only copy.
+  [ -s "$STATE/recovery.json" ] || { echo "Could not read the recovery key." >&2; exit 1; }
 fi
 POCKET_ID_KEY=$(kube get secret openbao-secrets -o 'go-template={{index .data "STATIC_API_KEY" | base64decode}}')
 export POCKET_ID_KEY

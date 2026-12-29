@@ -125,25 +125,20 @@ def main():
     put = lambda path, body: bao(path, body, token)
     try:
         mounts, auths = bao("sys/mounts", token=token)["data"], bao("sys/auth", token=token)["data"]
-        for name in ("transit", "ssh"):
-            if name + "/" not in mounts:
-                put(f"sys/mounts/{name}", {"type": name})
+        if "transit/" not in mounts:
+            put("sys/mounts/transit", {"type": "transit"})
         for name in ("approle", "oidc"):
             if name + "/" not in auths:
                 put(f"sys/auth/{name}", {"type": name})
-        if "ssh/" not in mounts:
-            put("ssh/config/ca", {"generate_signing_key": True, "key_type": "ssh-ed25519"})
 
         for machine, access in settings["machines"].items():
             # Each entry is a pass the owner can hand out: what it may do, and for how long at most.
             passes = {"git": (allowed(f"transit/sign/git-{machine}"), "8h"),
-                      "ssh": (allowed(f"ssh/sign/{machine}"), "8h"),
+                      "ssh": (allowed(f"transit/sign/ssh-{machine}"), "8h"),
                       # sudo only checks that the pass is valid.
                       "root": ("", access["root"])}
-            put(f"transit/keys/git-{machine}", {"type": "ed25519"})
-            put(f"ssh/roles/{machine}", {
-                "key_type": "ca", "allow_user_certificates": True, "allowed_users": machine, "default_user": machine, "ttl": "10m", "max_ttl": "10m",
-                "default_extensions": {"permit-pty": ""}, "allowed_extensions": "permit-pty"})
+            for kind in ("git", "ssh"):
+                put(f"transit/keys/{kind}-{machine}", {"type": "ed25519"})
             for kind, (policy, longest) in passes.items():
                 name = f"{machine}-{kind}"
                 # An empty policy is refused, so sudo's pass names a path that does not exist.
@@ -195,12 +190,13 @@ def enroll(machine):
             made[asker] = {"url": settings["page"], "machine": machine,
                            "role_id": bao(path + "role-id", token=token)["data"]["role_id"],
                            "secret_id": bao(path + "secret-id", {}, token)["data"]["secret_id"]}
-        keys = bao(f"transit/keys/git-{machine}", token=token)["data"]
-        raw = base64.b64decode(keys["keys"][str(keys["latest_version"])]["public_key"])
-        blob = b"\0\0\0\x0bssh-ed25519\0\0\0\x20" + raw
-        print(json.dumps({"agent": made[machine], "sudo": made[f"{machine}-sudo"],
-                          "git_public_key": f"ssh-ed25519 {base64.b64encode(blob).decode()} {machine}-git",
-                          "ssh_ca": bao("ssh/config/ca", token=token)["data"]["public_key"].strip()}))
+        public = {}
+        for kind in ("git", "ssh"):
+            keys = bao(f"transit/keys/{kind}-{machine}", token=token)["data"]
+            raw = base64.b64decode(keys["keys"][str(keys["latest_version"])]["public_key"])
+            blob = b"\0\0\0\x0bssh-ed25519\0\0\0\x20" + raw
+            public[kind] = f"ssh-ed25519 {base64.b64encode(blob).decode()} openbao-{kind}-{machine}"
+        print(json.dumps({"agent": made[machine], "sudo": made[f"{machine}-sudo"], "public": public}))
     finally:
         bao("auth/token/revoke-self", {}, token)
 
