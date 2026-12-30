@@ -2,7 +2,8 @@
 # configure-simulator-access.yml - Let T3 Code on these machines use the simulators on the Mac, over SSH.
 # Usage, from ansible/: ansible-playbook -i inventory/inventory.ini playbooks/configure-simulator-access.yml
 # The keys have no passphrase, because agents use them unattended, and let them run anything as the owner on
-# the Mac. The Mac trusts them only from their own machine: add the lines this prints to its authorized_keys.
+# the Mac. Add the lines this prints to the Mac's authorized_keys. They accept only local connections, because
+# Tailscale's app on macOS hands over the ones from the tailnet that way; the tailnet policy decides who gets in.
 # It also needs a tailnet grant to hypatia on TCP 22, and `edlundin@hypatia` as a device host in T3 Code.
 
 - name: Set up simulator access
@@ -11,7 +12,6 @@
   vars:
     key: "{{ ansible_facts['user_dir'] }}/.config/ssh-keys/simulators"
     mac_host_key: "{{ lookup('ansible.builtin.file', '/etc/ssh/ssh_host_ed25519_key.pub').split()[:2] | join(' ') }}"
-    tailnet_ipv6: "{{ ansible_facts['tailscale0']['ipv6'] | map(attribute='address') | select('match', '^fd7a:') | first }}"
   tasks:
     - name: Create the key
       ansible.builtin.command:
@@ -46,5 +46,5 @@
     - name: Show the line for the Mac
       ansible.builtin.debug:
         msg: >-
-          from="{{ ansible_facts['tailscale0']['ipv4']['address'] }},{{ tailnet_ipv6 }}",no-agent-forwarding,no-X11-forwarding
+          from="127.0.0.1,::1",no-agent-forwarding,no-X11-forwarding
           {{ public_key.content | b64decode | trim }}
