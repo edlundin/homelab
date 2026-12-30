@@ -46,8 +46,8 @@
         mode: "{{ omit if is_link else '0600' }}"
         unsafe_writes: "{{ is_link }}"
 
-    # A host that fails here keeps its old keys. The algorithm rules out every key but Tandem's.
-    - name: Prove that a Tandem key logs in
+    # A host that fails here keeps its old keys. The algorithm rules out the YubiKey.
+    - name: Prove that the Mac's key logs in
       ansible.builtin.command:
         argv:
           - ssh
@@ -57,10 +57,9 @@
           - -oControlPath=none
           - -oForwardAgent=no
           - -oIdentitiesOnly=yes
-          - -oIdentityAgent=~/.tandem/agent.sock
-          - -oIdentityFile=~/.ssh/tandem_personal.pub
-          - -oIdentityFile=~/.ssh/tandem_phone.pub
-          - -oPubkeyAcceptedAlgorithms=ecdsa-sha2-nistp256
+          - -oIdentityAgent=~/.agent-access/agent.sock
+          - -oIdentityFile=~/.config/agent-access/ssh.pub
+          - -oPubkeyAcceptedAlgorithms=ssh-ed25519
           - -oPreferredAuthentications=publickey
           - "-p{{ ansible_port | default(22) }}"
           - "{{ ansible_user }}@{{ ansible_host }}"

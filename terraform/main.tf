@@ -15,7 +15,7 @@ provider "proxmox" {
 
   ssh {
     agent            = true
-    agent_socket     = pathexpand("~/.tandem/agent.sock")
+    agent_socket     = pathexpand("~/.agent-access/agent.sock")
     agent_forwarding = false
   }
 }
@@ -24,8 +24,7 @@ locals {
   managed_ssh_public_keys = [
     "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAINSUWgarmqMSeEgVBdoaeRfza29D2QrOFImshC4qTUDnAAAABHNzaDo= secretive.distrust332@passmail.com",
     "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBJXgxwWv9PjmZABLdidh2gtV3upEJ3baomK6Jr6X3jMCbJXfrdtBS69DlfqjzLz/mtanUFvCo8yuvHwDq5b9Y0cAAAASYmV0YS5yb290c2hlbGwuY29t iphone-17-pro-max",
-    "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBN6Y5WqEn1490INUsU2uexjDX19+skPgLpNwXUypqpSMbAu8Z+GPKjsf013dNjtOJ7TX12wqAgbPc7BI6m8UjNA= secretive.distrust332+macbook@passmail.com",
-    "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFXE4eHTAUKkxhhq9gUP9hX5BvH+Dx1P+JnpgiO6Re9gVKDCa6//utlm1KCfjKSF9GyaHgwSkqpe5zWq7gkORlQ= secretive.distrust332+iphone@passmail.com",
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA+OoN5Gbb5kjisedJYpUaHkLbSng35TLPFNQJNQPky9 secretive.distrust332+macbook@passmail.com",
   ]
   ssh_public_keys = distinct(concat(var.ssh_public_keys, local.managed_ssh_public_keys))
 
