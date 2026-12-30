@@ -15,7 +15,7 @@ provider "proxmox" {
 
   ssh {
     agent            = true
-    agent_socket     = pathexpand("~/.agent-access/agent.sock")
+    agent_socket     = pathexpand("~/.ssh/homebrew-agent.sock")
     agent_forwarding = false
   }
 }

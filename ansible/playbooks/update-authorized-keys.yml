@@ -46,8 +46,9 @@
         mode: "{{ omit if is_link else '0600' }}"
         unsafe_writes: "{{ is_link }}"
 
-    # A host that fails here keeps its old keys. The algorithm rules out the YubiKey.
-    - name: Prove that the Mac's key logs in
+    # A host that fails here keeps its old keys. The algorithms rule out all but Touch ID and,
+    # with the Mac's lid closed, the YubiKey.
+    - name: Prove that a hardware key logs in
       ansible.builtin.command:
         argv:
           - ssh
@@ -57,9 +58,10 @@
           - -oControlPath=none
           - -oForwardAgent=no
           - -oIdentitiesOnly=yes
-          - -oIdentityAgent=~/.agent-access/agent.sock
-          - -oIdentityFile=~/.config/agent-access/ssh.pub
-          - -oPubkeyAcceptedAlgorithms=ssh-ed25519
+          - -oIdentityAgent=~/.ssh/homebrew-agent.sock
+          - -oIdentityFile=~/.config/ssh-keys/personal.pub
+          - -oIdentityFile=~/.config/ssh-keys/edlundin_sk.pub
+          - -oPubkeyAcceptedAlgorithms=sk-ecdsa-sha2-nistp256@openssh.com,sk-ssh-ed25519@openssh.com
           - -oPreferredAuthentications=publickey
           - "-p{{ ansible_port | default(22) }}"
           - "{{ ansible_user }}@{{ ansible_host }}"

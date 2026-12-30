@@ -1,5 +1,0 @@
----
-# Trusted besides files/authorized_keys (playbooks/update-authorized-keys.yml).
-extra_authorized_keys:
-  # heraclitus's coding agents. The key is in OpenBao and signs only after an approval.
-  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII1/q4VKnXtvlp6s2Pg5OXBkxafz83KyE/kzgstF/z9j openbao-ssh-heraclitus

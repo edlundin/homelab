@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+- **feat**: Log in to servers with Touch ID keys that macOS keeps in the Secure Enclave, with the YubiKey as the fallback, and give hypatia, heraclitus and seneca Git keys of their own. ([pending])
+- **chore**: Remove OpenBao, Pocket ID and the Tandem Alerts page. Agents that work unattended cannot wait for approvals. ([pending])
 - **feat**: Replace Tandem's SSH keys with the Mac's key in OpenBao on every host, and let Ansible and Terraform use it. ([pending])
 - **feat**: Approve agent requests with a Touch ID prompt on the Mac; the iPhone rings only when nobody answers there. ([pending])
 - **feat**: Give heraclitus and the Mac personal and work keys in OpenBao, for commits and logins. ([pending])

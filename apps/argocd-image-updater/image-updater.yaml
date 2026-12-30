@@ -302,25 +302,3 @@ spec:
             helm:
               name: proxyConfig.image.repository
               tag: proxyConfig.image.tag
-    - namePattern: openbao
-      writeBackConfig:
-        method: git:secret:argocd/argocd-image-updater-github
-        gitConfig:
-          writeBackTarget: kustomization:/apps/openbao
-      images:
-        - alias: openbao
-          imageName: ghcr.io/openbao/openbao:2.x
-          commonUpdateSettings:
-            updateStrategy: semver
-            allowTags: regexp:^2\.[0-9]+\.[0-9]+$
-          manifestTargets:
-            kustomize:
-              name: ghcr.io/openbao/openbao
-        - alias: pocket-id
-          imageName: ghcr.io/pocket-id/pocket-id:3.x
-          commonUpdateSettings:
-            updateStrategy: semver
-            allowTags: regexp:^v3\.[0-9]+\.[0-9]+$
-          manifestTargets:
-            kustomize:
-              name: ghcr.io/pocket-id/pocket-id

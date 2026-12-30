@@ -1,0 +1,95 @@
+---
+# configure-git-keys.yml - A key pair per machine for GitHub and one for the work GitLab: pull, push and sign.
+# Usage, from ansible/: ansible-playbook -i inventory/inventory.ini playbooks/configure-git-keys.yml
+# The keys have no passphrase, because coding agents use them unattended. Each machine has its own, so that
+# one can be revoked alone. Afterwards add the public keys, which it prints, to GitHub and GitLab, both for
+# login and for signing.
+
+- name: Set up Git keys
+  hosts: hypatia:heraclitus:seneca
+  gather_facts: true
+  vars:
+    key_dir: "{{ ansible_facts['user_dir'] }}/.config/ssh-keys"
+    git_keys:
+      personal_git: "secretive.distrust332+{{ inventory_hostname }}@passmail.com"
+      work_git: "{{ work_email.stdout | regex_replace('@', '+' ~ inventory_hostname ~ '@') }}"
+    # Apple's ssh-keygen cannot use the YubiKey.
+    ssh_keygen: "{{ '/opt/homebrew/bin/ssh-keygen' if ansible_facts['system'] == 'Darwin' else 'ssh-keygen' }}"
+  tasks:
+    # This repository is public, so the address stays out of it.
+    - name: Read the work address from the machine's Git settings
+      ansible.builtin.command: git config -f {{ ansible_facts['user_dir'] }}/work/a/.gitconfig user.email
+      register: work_email
+      changed_when: false
+      check_mode: false
+
+    - name: Create the key directory
+      ansible.builtin.file:
+        path: "{{ key_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Create the keys
+      ansible.builtin.command:
+        argv: [ssh-keygen, -q, -t, ed25519, -N, "", -C, "{{ item.value }}", -f, "{{ key_dir }}/{{ item.key }}"]
+        creates: "{{ key_dir }}/{{ item.key }}"
+      loop: "{{ git_keys | dict2items }}"
+
+    - name: Read the public keys
+      ansible.builtin.slurp:
+        src: "{{ key_dir }}/{{ item }}.pub"
+      loop: [personal_git, work_git]
+      register: public_keys
+
+    # Kept on the Mac only, because it holds addresses. Old keys stay in it, so that old commits still verify.
+    - name: Install the list of trusted signing keys
+      ansible.builtin.copy:
+        src: "{{ lookup('ansible.builtin.env', 'HOME') }}/.config/ssh-keys/allowed_signers"
+        dest: "{{ key_dir }}/allowed_signers"
+        mode: "0644"
+
+    - name: Sign commits with the machine's keys
+      community.general.git_config:
+        scope: file
+        file: "{{ ansible_facts['user_dir'] }}/{{ item.file }}"
+        name: "{{ item.name }}"
+        value: "{{ item.value }}"
+      loop:
+        - {file: .gitconfig, name: user.signingkey, value: "{{ key_dir }}/personal_git.pub"}
+        - {file: .gitconfig, name: gpg.ssh.program, value: "{{ ssh_keygen }}"}
+        - {file: .gitconfig, name: gpg.ssh.allowedSignersFile, value: "{{ key_dir }}/allowed_signers"}
+        - {file: work/e/.gitconfig, name: user.signingkey, value: "{{ key_dir }}/personal_git.pub"}
+        - {file: work/e/.gitconfig, name: gpg.ssh.program, value: "{{ ssh_keygen }}"}
+        - {file: work/a/.gitconfig, name: user.signingkey, value: "{{ key_dir }}/work_git.pub"}
+        - {file: work/a/.gitconfig, name: gpg.ssh.program, value: "{{ ssh_keygen }}"}
+      loop_control:
+        label: "{{ item.file }} {{ item.name }}"
+
+    # The Mac's ~/.ssh/config is the owner's to edit.
+    - name: Use the keys for GitHub and GitLab
+      ansible.builtin.blockinfile:
+        path: "{{ ansible_facts['user_dir'] }}/.ssh/config"
+        marker: "# {mark} Git keys (homelab: configure-git-keys.yml)"
+        insertbefore: BOF
+        block: |
+          Host github.com
+            User git
+            IdentitiesOnly yes
+            IdentityFile {{ key_dir }}/personal_git
+          Host git.{{ work_email.stdout | split('@') | last }}
+            User git
+            IdentitiesOnly yes
+            IdentityFile {{ key_dir }}/work_git
+        mode: "0600"
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Stop using the shared key
+      ansible.builtin.lineinfile:
+        path: "{{ ansible_facts['user_dir'] }}/.ssh/config"
+        regexp: ^\s*IdentityFile ~/\.ssh/edlundin_git$
+        state: absent
+      when: ansible_facts['system'] == 'Linux'
+
+    - name: Show the public keys
+      ansible.builtin.debug:
+        msg: "{{ public_keys.results | map(attribute='content') | map('b64decode') | map('trim') | list }}"
