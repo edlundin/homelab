@@ -40,7 +40,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: openbao
-          image: ghcr.io/openbao/openbao:2.7.4@sha256:6e7c059d654591ae0bc342e9d86d7f8e8c63ecc3353d1b7ea9087da302969908
+          image: ghcr.io/openbao/openbao
           imagePullPolicy: IfNotPresent
           # Skips the entrypoint script, which expects to start as root.
           command: ["bao", "server", "-config=/openbao/config/openbao.hcl"]
@@ -107,10 +107,54 @@ spec:
               readOnly: true
             - name: tmp
               mountPath: /tmp
+        # Rings the owner's devices, checks the passkey and approves.
+        - name: approver
+          image: docker.io/library/node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          imagePullPolicy: IfNotPresent
+          command: ["node", "/app/server.mjs"]
+          env:
+            - name: ORIGIN
+              value: https://bao.oisd.dev
+            - name: BAO_ADDR
+              value: http://127.0.0.1:8200
+            - name: STATE
+              value: /state/approver.json
+            - name: CREDENTIALS
+              value: /credentials/approver.json
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              memory: 160Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: approver
+              mountPath: /app
+              readOnly: true
+            - name: credentials
+              mountPath: /credentials
+              readOnly: true
+            - name: data
+              mountPath: /state
+              subPath: approver
       volumes:
         - name: config
           configMap:
             name: openbao-config
+        - name: approver
+          configMap:
+            name: openbao-approver
+        # Created by setup/setup.sh, after the first start.
+        - name: credentials
+          secret:
+            secretName: openbao-approver
+            optional: true
+            defaultMode: 0440
         - name: page
           configMap:
             name: openbao-page

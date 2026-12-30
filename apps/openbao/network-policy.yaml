@@ -39,13 +39,14 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
-    # Apprise on soteria, which alerts the owner.
+    # Apple's push service, which has no fixed addresses.
     - to:
         - ipBlock:
-            cidr: 100.101.130.116/32
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
       ports:
         - protocol: TCP
-          port: 8000
+          port: 443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

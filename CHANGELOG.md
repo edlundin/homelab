@@ -2,6 +2,8 @@
 
 ## 2026-12-30
 
+- **feat**: Ring the iPhone for agent requests and approve them with one Face ID check, without Signal. ([pending])
+- **feat**: Keep OpenBao and Pocket ID up to date with Argo CD Image Updater. ([pending])
 - **feat**: Let heraclitus's coding agents log in to peirce after an approval. ([pending])
 - **fix**: Close the LAN ports through which Traefik served every `oisd.dev` app outside the tailnet. ([pending])
 - **feat**: Let coding agents on heraclitus use plain `git` and `ssh` with keys that stay in OpenBao. ([pending])

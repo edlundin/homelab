@@ -157,19 +157,27 @@ def main():
         client, owner = pocket_client()
         put("auth/oidc/config", {"oidc_discovery_url": settings["pocket_id"], "oidc_client_id": client["id"],
                                  "oidc_client_secret": client["secret"], "default_role": "owner"})
+        # Signing in only proves who the owner is, for setting up a device. It approves nothing by itself.
+        put("sys/policies/acl/owner", {"policy": 'path "auth/token/lookup-self" {\n  capabilities = ["read"]\n}\n'})
+        put("auth/oidc/role/owner", {
+            "user_claim": "sub", "bound_subject": owner["id"], "allowed_redirect_uris": [settings["page"] + "/"],
+            "oidc_scopes": ["openid", "profile"], "token_policies": ["owner"],
+            "token_ttl": "10m", "token_max_ttl": "10m"})
+
+        # The approver service (approver/server.mjs) approves after checking the owner's passkey.
         put("sys/policies/acl/approver", {"policy":
             allowed("sys/control-group/authorize") + allowed("sys/control-group/request")
             + 'path "sys/leases/revoke-prefix/auth/token/create" {\n  capabilities = ["update", "sudo"]\n}\n'})
-        put("auth/oidc/role/owner", {
-            "user_claim": "sub", "bound_subject": owner["id"], "allowed_redirect_uris": [settings["page"] + "/"],
-            "oidc_scopes": ["openid", "profile"], "token_policies": ["approver"],
-            "token_ttl": "10m", "token_max_ttl": "10m"})
-        # Known before the first sign-in, so that nobody else can become the approver.
-        accessor = bao("sys/auth", token=token)["data"]["oidc/"]["accessor"]
-        entity = put("identity/entity/name/owner", {"policies": []}).get("data") or \
-            bao("identity/entity/name/owner", token=token)["data"]
-        put("identity/entity-alias", {"name": owner["id"], "canonical_id": entity["id"], "mount_accessor": accessor})
-        put("identity/group/name/approvers", {"member_entity_ids": [entity["id"]]})
+        put("auth/approle/role/approver", {
+            "token_policies": ["approver"], "token_ttl": "5m", "token_max_ttl": "5m", "secret_id_num_uses": 0, "secret_id_ttl": 0})
+        role = bao("auth/approle/role/approver/role-id", token=token)["data"]["role_id"]
+        saved = STATE / "approver.json"
+        if not saved.exists() or not saved.stat().st_size:
+            private(saved, json.dumps({"role_id": role, "secret_id": put("auth/approle/role/approver/secret-id", {})["data"]["secret_id"]}))
+        # Its identity exists only after its first login, and the group needs it.
+        login = bao("auth/approle/login", json.loads(saved.read_text()))["auth"]
+        put("identity/group/name/approvers", {"member_entity_ids": [login["entity_id"]]})
+        bao("auth/token/revoke-self", {}, login["client_token"])
     finally:
         bao("auth/token/revoke-self", {}, token)
     print("configured")

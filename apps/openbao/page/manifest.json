@@ -1,0 +1,10 @@
+{
+  "name": "Approvals",
+  "short_name": "Approvals",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#12302c",
+  "theme_color": "#12302c",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]
+}

@@ -11,7 +11,7 @@ export STATE
 trap 'rm -rf "${STATE:?}"; kill $(jobs -p) 2>/dev/null || true; wait 2>/dev/null || true' EXIT
 existing=$(kube get secret openbao-setup --ignore-not-found -o name)
 if [ -n "$existing" ]; then
-  for file in recovery.json client.json; do
+  for file in recovery.json client.json approver.json; do
     kube get secret openbao-setup -o "go-template={{with index .data \"$file\"}}{{. | base64decode}}{{end}}" > "$STATE/$file"
   done
   # Never go on without it: saving below would erase the only copy.
@@ -26,10 +26,14 @@ status=0
 python3 configure.py "$@" || status=$?
 # Kept even after a failure, because the recovery key is shown only once.
 set --
-for file in recovery.json client.json; do
+for file in recovery.json client.json approver.json; do
   if [ -s "$STATE/$file" ]; then set -- "$@" "--from-file=$STATE/$file"; fi
 done
 if [ $# -gt 0 ]; then
   kube create secret generic openbao-setup "$@" --dry-run=client -o yaml | kube apply -f - >/dev/null
+fi
+# On its own, so that the approver does not get the recovery key.
+if [ -s "$STATE/approver.json" ]; then
+  kube create secret generic openbao-approver "--from-file=$STATE/approver.json" --dry-run=client -o yaml | kube apply -f - >/dev/null
 fi
 exit $status

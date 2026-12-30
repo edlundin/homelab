@@ -77,7 +77,8 @@ def ask(kind, reason, command=""):
         link = f"{config['url']}/#{wrap['accessor']}"
         what = {"git": "sign commits", "ssh": "log in to servers", "root": "use sudo"}[kind]
         try:
-            call("notify", {"title": f"{config['machine']} wants to {what}", "body": f"{command or reason}\n\n{link}"[:1000]}, base="/")
+            if not call("alert", {"accessor": wrap["accessor"]}, base="/approver/")["devices"]:
+                print("agent-access: no device is set up for alerts", file=sys.stderr)
         except (Refused, ValueError):
             # The link below still works.
             print("agent-access: could not send the alert", file=sys.stderr)
@@ -162,7 +163,11 @@ class Agent(socketserver.StreamRequestHandler):
                 if parts[:1] == [b"session-bind@openssh.com"] and len(parts) == 4:
                     forwarded = forwarded or message[-1] != 0
                     answer = b"\x06"
-            self.wfile.write(string(answer))
+            try:
+                self.wfile.write(string(answer))
+            except BrokenPipeError:
+                # ssh or Git gave up. An approval that came too late still counts for the next try.
+                return
 
     @staticmethod
     def sign(request, client):
