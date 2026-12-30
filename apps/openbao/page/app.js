@@ -94,7 +94,8 @@ function setUp(code, { pushKey, user, known }) {
     const { id, response } = await navigator.credentials.create({ publicKey: {
       rp: { name: "Approvals" }, user: { id: decode(user), name: "owner", displayName: "Agent approvals" },
       challenge: crypto.getRandomValues(new Uint8Array(32)),
-      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -8 }],
+      // Only ES256, which every passkey provider supports.
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
       authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
       excludeCredentials: known.map((id) => ({ type: "public-key", id: decode(id) })),
     } });
