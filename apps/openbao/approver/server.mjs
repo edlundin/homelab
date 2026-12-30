@@ -25,6 +25,16 @@ export function verifyAssertion({ answer, passkey, challenge, origin }) {
   }
 }
 
+/** Checks the answer of a Mac's key, which its Secure Enclave uses only after Touch ID. Throws if anything is off. */
+export function verifyMac({ mac, macs, purpose }) {
+  const known = macs.find(({ publicPoint }) => publicPoint === mac.key);
+  if (!known) throw new Error("unknown Mac");
+  const point = Buffer.from(known.publicPoint, "base64");
+  const key = crypto.createPublicKey({ format: "jwk", key: { kty: "EC", crv: "P-256", x: b64(point.subarray(0, 32)), y: b64(point.subarray(32)) } });
+  const signed = Buffer.from(`openbao-approver\n${purpose}\n${mac.challenge}`);
+  if (!crypto.verify("sha256", signed, key, Buffer.from(String(mac.signature), "base64"))) throw new Error("wrong signature");
+}
+
 /** Encrypts a push message so that only the subscribed device can read it (RFC 8291). */
 export function encryptPush(text, { p256dh, auth }, { privateKey, salt = crypto.randomBytes(16) } = {}) {
   const local = crypto.createECDH("prime256v1");
@@ -49,7 +59,7 @@ export function describe(request) {
   return { machine, kind, ttl: text(ttl), reason: text(meta.reason), command: text(meta.command), approved: request.approved === true };
 }
 
-export function createApp({ origin, bao, statePath, credentials, pushFetch = fetch, now = Date.now }) {
+export function createApp({ origin, bao, statePath, credentials, macs = [], pushFetch = fetch, now = Date.now, patience = 15_000 }) {
   const MINUTES = 60_000;
   let state = { passkeys: [], devices: [] };
   try { state = JSON.parse(fs.readFileSync(statePath, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
@@ -63,6 +73,9 @@ export function createApp({ origin, bao, statePath, credentials, pushFetch = fet
   }
   // Both live for minutes only, so a restart may forget them.
   const challenges = new Map(), codes = new Map(), rung = new Map();
+  // Macs that are waiting for a request, and until when one counts as present.
+  const listeners = new Set();
+  let macPresentUntil = 0;
   const remember = (map, key, value, life) => {
     for (const [old, { until }] of map) if (until < now()) map.delete(old);
     if (map.size >= 1000) throw new Fail(429, "Too many open requests. Try again in a few minutes.");
@@ -129,6 +142,13 @@ export function createApp({ origin, bao, statePath, credentials, pushFetch = fet
     return { challenge, passkeys: state.passkeys.map(({ id }) => id) };
   }
   /** Throws unless the owner's passkey signed a challenge made for exactly this purpose. */
+  function checkMac(mac, purpose) {
+    if (take(challenges, String(mac.challenge)) !== purpose) throw new Fail(403, "That took too long. Try again.");
+    try { verifyMac({ mac, macs, purpose }); } catch (error) {
+      console.error(`refused a Mac: ${error.message}`);
+      throw new Fail(403, "This Mac was not accepted.");
+    }
+  }
   function checkOwner(answer, purpose) {
     const challenge = JSON.parse(raw(answer?.clientDataJSON).toString() || "{}").challenge;
     if (!challenge || take(challenges, challenge) !== purpose) throw new Fail(403, "That took too long. Try again.");
@@ -144,14 +164,65 @@ export function createApp({ origin, bao, statePath, credentials, pushFetch = fet
     /** From an agent's machine. The text comes from OpenBao, so nobody can ring with a made-up request. */
     "POST /approver/alert": async ({ accessor }) => {
       const { request } = await lookUp(accessor);
-      remember(rung, accessor, null, 5 * MINUTES);
+      if (rung.get(accessor)?.until >= now()) return { devices: 1 };
+      const entry = { dismissed: false };
+      remember(rung, accessor, entry, 5 * MINUTES);
       const what = { git: "sign commits", ssh: "log in to servers", root: "use sudo" }[request.kind];
-      return { devices: await ring(`${request.machine} wants to ${what}`, request.command || request.reason, `${origin}/r/${accessor}`) };
+      const phone = () => ring(`${request.machine} wants to ${what}`, request.command || request.reason, `${origin}/r/${accessor}`);
+      for (const wake of listeners) wake();
+      if (macPresentUntil < now()) return { devices: await phone() };
+      // The Mac shows a prompt. The phone rings only if nobody answers there.
+      setTimeout(async () => {
+        try {
+          if (!entry.dismissed && !(await lookUp(accessor)).request.approved) await phone();
+        } catch (error) {
+          if (!(error instanceof Fail)) console.error(error);
+        }
+      }, patience).unref();
+      return { devices: 1 };
+    },
+    /** Answers with the next request that a Mac has not shown yet, or with nothing after 25 seconds. */
+    "POST /approver/wait": async ({ away, seen }) => {
+      const next = async () => {
+        if (away) return null;
+        for (const [accessor, { value, until }] of rung) {
+          if (until < now() || value.dismissed || (Array.isArray(seen) && seen.includes(accessor))) continue;
+          try {
+            const { request } = await lookUp(accessor);
+            if (!request.approved) return { accessor, request, challenge: challengeFor(`approve ${accessor}`).challenge };
+          } catch (error) {
+            if (!(error instanceof Fail)) throw error;
+          }
+        }
+        return null;
+      };
+      // Longer than a wait, to cover the moment between two.
+      if (!away) macPresentUntil = now() + 40_000;
+      const found = await next();
+      if (found) return found;
+      let wake;
+      const timer = new Promise((done) => { wake = done; setTimeout(done, 25_000).unref(); });
+      listeners.add(wake);
+      await timer;
+      listeners.delete(wake);
+      return await next() ?? {};
+    },
+    "POST /approver/status": async ({ accessor }) => {
+      try { return { open: !(await lookUp(accessor)).request.approved }; } catch (error) {
+        if (error instanceof Fail) return { open: false };
+        throw error;
+      }
+    },
+    /** Someone said no at the Mac. Grants nothing, so it needs no proof. */
+    "POST /approver/dismiss": async ({ accessor }) => {
+      const entry = rung.get(accessor);
+      if (entry) entry.value.dismissed = true;
+      return { dismissed: true };
     },
     /** For opening the page without a notification: the newest request that still waits. */
     "POST /approver/pending": async () => {
-      for (const [accessor, { until }] of [...rung].reverse()) {
-        if (until < now()) continue;
+      for (const [accessor, { value, until }] of [...rung].reverse()) {
+        if (until < now() || value.dismissed) continue;
         try {
           if (!(await lookUp(accessor)).request.approved) return { accessor };
         } catch (error) {
@@ -165,12 +236,12 @@ export function createApp({ origin, bao, statePath, credentials, pushFetch = fet
       const { request } = await lookUp(accessor);
       return { request, ...challengeFor(`approve ${accessor}`) };
     },
-    "POST /approver/approve": async ({ accessor, answer }) => {
-      checkOwner(answer, `approve ${accessor}`);
+    "POST /approver/approve": async ({ accessor, answer, mac }) => {
+      if (mac) checkMac(mac, `approve ${accessor}`); else checkOwner(answer, `approve ${accessor}`);
       const { token, request } = await lookUp(accessor);
       const { data } = await openbao("sys/control-group/authorize", { token, body: { accessor } });
       if (!data?.approved) throw new Fail(502, "OpenBao did not accept the approval.");
-      console.log(`approved ${request.machine} ${request.kind}`);
+      console.log(`approved ${request.machine} ${request.kind} with ${mac ? "a Mac" : "a passkey"}`);
       return { approved: true };
     },
     "POST /approver/end-challenge": async () => challengeFor("end"),
@@ -241,7 +312,8 @@ class Fail extends Error {
 }
 
 if (process.env.ORIGIN) {
-  createApp({ origin: process.env.ORIGIN, bao: process.env.BAO_ADDR, statePath: process.env.STATE, credentials: process.env.CREDENTIALS })
+  createApp({ origin: process.env.ORIGIN, bao: process.env.BAO_ADDR, statePath: process.env.STATE, credentials: process.env.CREDENTIALS,
+    macs: JSON.parse(fs.readFileSync(new URL("macs.json", import.meta.url), "utf8")) })
     .listen(3000, "127.0.0.1", () => console.log("listening"));
   process.on("SIGTERM", () => process.exit(0));
 }

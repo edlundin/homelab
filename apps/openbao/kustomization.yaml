@@ -25,6 +25,7 @@ configMapGenerator:
   - name: openbao-approver
     files:
       - approver/server.mjs
+      - approver/macs.json
 # Argo CD Image Updater raises these (apps/argocd-image-updater/image-updater.yaml).
 images:
   - name: ghcr.io/openbao/openbao

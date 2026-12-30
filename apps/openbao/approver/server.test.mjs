@@ -37,6 +37,12 @@ test("encrypts as in RFC 8291, appendix A", () => {
   assert.equal(b64(sent), "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN");
 });
 
+const mac = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+const macKey = (({ x, y }) => Buffer.concat([Buffer.from(x, "base64url"), Buffer.from(y, "base64url")]).toString("base64"))(mac.publicKey.export({ format: "jwk" }));
+const macSign = (challenge, purpose, key = mac.privateKey) => ({
+  key: macKey, challenge, signature: crypto.sign("sha256", Buffer.from(`openbao-approver\n${purpose}\n${challenge}`), key).toString("base64"),
+});
+
 let base, bao, app, approvals, revoked, sent, clock = 0;
 before(async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "approver-"));
@@ -61,12 +67,12 @@ before(async () => {
   await new Promise((done) => bao.once("listening", done));
   app = createApp({
     origin, bao: `http://127.0.0.1:${bao.address().port}`, statePath: path.join(directory, "state"), credentials: path.join(directory, "credentials"),
-    pushFetch: async (url, options) => { sent.push({ url, options }); return { ok: true, status: 201 }; }, now: () => Date.now() + clock,
+    pushFetch: async (url, options) => { sent.push({ url, options }); return { ok: true, status: 201 }; }, now: () => Date.now() + clock, macs: [{ name: "mac", publicPoint: macKey }], patience: 60,
   }).listen(0, "127.0.0.1");
   await new Promise((done) => app.once("listening", done));
   base = `http://127.0.0.1:${app.address().port}/approver/`;
 });
-after(() => { app.close(); bao.close(); });
+after(() => { app.close(); app.closeAllConnections(); bao.close(); bao.closeAllConnections(); });
 
 const post = async (name, body = {}, token) => {
   const response = await fetch(base + name, { method: "POST", body: JSON.stringify(body), headers: token ? { "X-Vault-Token": token } : {} });
@@ -132,4 +138,45 @@ test("approves once per passkey answer, and only the request it was for", async 
   clock = 0;
   assert.equal((await post("end", { answer: sign((await post("end-challenge")).challenge) })).status, 200);
   assert.equal(revoked, 1);
+});
+
+test("asks at the Mac first, and rings the phone only without an answer there", async () => {
+  const pause = (time) => new Promise((done) => setTimeout(done, time));
+  // Forgets the request from the tests above.
+  clock += 6 * 60_000;
+  const waiting = post("wait", { away: false, seen: [] });
+  await pause(30);
+  sent.length = 0;
+  await post("alert", { accessor });
+  const { request, challenge } = await waiting;
+  assert.equal(request.machine, "heraclitus");
+  assert.equal(sent.length, 0);
+  await pause(100);
+  assert.equal(sent.length, 1);
+
+  approvals.length = 0;
+  const stranger = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey;
+  const again = async () => (await post("wait", { away: false, seen: [] })).challenge;
+  assert.equal((await post("approve", { accessor, mac: macSign(challenge, `approve ${accessor}`, stranger) })).status, 403);
+  assert.equal((await post("approve", { accessor, mac: macSign(await again(), "approve another") })).status, 403);
+  assert.equal((await post("approve", { accessor, mac: { ...macSign(await again(), `approve ${accessor}`), key: "AAAA" } })).status, 403);
+  assert.equal((await post("approve", { accessor, mac: macSign("made-up", `approve ${accessor}`) })).status, 403);
+  assert.equal(approvals.length, 0);
+  const good = macSign(await again(), `approve ${accessor}`);
+  assert.equal((await post("approve", { accessor, mac: good })).approved, true);
+  assert.equal((await post("approve", { accessor, mac: good })).status, 403);
+
+  // Refused at the Mac: the phone stays quiet.
+  clock += 6 * 60_000;
+  await Promise.race([post("wait", { away: false, seen: [] }), pause(30)]);
+  sent.length = 0;
+  await post("alert", { accessor });
+  await post("dismiss", { accessor });
+  await pause(100);
+  assert.equal(sent.length, 0);
+
+  // Nobody at the Mac: the phone rings at once.
+  clock += 6 * 60_000;
+  await post("alert", { accessor });
+  assert.equal(sent.length, 1);
 });
