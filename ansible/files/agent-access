@@ -74,7 +74,7 @@ def ask(kind, reason, command=""):
         meta = {"reason": reason[:300], "command": command[:500], "user": os.environ.get("PAM_USER") or os.environ.get("USER", "")}
         wrap = call(f"auth/token/create/{config['machine']}-{kind}", {"ttl": LONGEST[kind], "meta": meta},
                     login["auth"]["client_token"])["wrap_info"]
-        link = f"{config['url']}/#{wrap['accessor']}"
+        link = f"{config['url']}/r/{wrap['accessor']}"
         what = {"git": "sign commits", "ssh": "log in to servers", "root": "use sudo"}[kind]
         try:
             if not call("alert", {"accessor": wrap["accessor"]}, base="/approver/")["devices"]:

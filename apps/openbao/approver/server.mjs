@@ -62,7 +62,7 @@ export function createApp({ origin, bao, statePath, credentials, pushFetch = fet
     save();
   }
   // Both live for minutes only, so a restart may forget them.
-  const challenges = new Map(), codes = new Map();
+  const challenges = new Map(), codes = new Map(), rung = new Map();
   const remember = (map, key, value, life) => {
     for (const [old, { until }] of map) if (until < now()) map.delete(old);
     if (map.size >= 1000) throw new Fail(429, "Too many open requests. Try again in a few minutes.");
@@ -144,8 +144,22 @@ export function createApp({ origin, bao, statePath, credentials, pushFetch = fet
     /** From an agent's machine. The text comes from OpenBao, so nobody can ring with a made-up request. */
     "POST /approver/alert": async ({ accessor }) => {
       const { request } = await lookUp(accessor);
+      remember(rung, accessor, null, 5 * MINUTES);
       const what = { git: "sign commits", ssh: "log in to servers", root: "use sudo" }[request.kind];
-      return { devices: await ring(`${request.machine} wants to ${what}`, request.command || request.reason, `${origin}/#${accessor}`) };
+      return { devices: await ring(`${request.machine} wants to ${what}`, request.command || request.reason, `${origin}/r/${accessor}`) };
+    },
+    /** For opening the page without a notification: the newest request that still waits. */
+    "POST /approver/pending": async () => {
+      for (const [accessor, { until }] of [...rung].reverse()) {
+        if (until < now()) continue;
+        try {
+          if (!(await lookUp(accessor)).request.approved) return { accessor };
+        } catch (error) {
+          if (!(error instanceof Fail)) throw error;
+        }
+        rung.delete(accessor);
+      }
+      return { accessor: null };
     },
     "POST /approver/request": async ({ accessor }) => {
       const { request } = await lookUp(accessor);

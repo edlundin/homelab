@@ -112,6 +112,13 @@ async function withCode() {
   setUp(code, await approver("device", { code }));
 }
 
+/** Shows the request that waits, if there is one. */
+async function waiting() {
+  const { accessor } = await approver("pending");
+  if (accessor) return review(accessor);
+  home();
+}
+
 function home() {
   history.replaceState(null, "", "/");
   show("Approvals", "Nothing to approve. Requests arrive as notifications.", { actions: [
@@ -125,9 +132,10 @@ function home() {
 }
 
 async function main() {
-  const query = new URLSearchParams(location.search), accessor = location.hash.slice(1);
+  const query = new URLSearchParams(location.search);
+  const accessor = /^\/r\/([\w.-]+)$/.exec(location.pathname)?.[1];
   if (accessor) return review(accessor);
-  if (!query.has("code")) return home();
+  if (!query.has("code")) return waiting();
   history.replaceState(null, "", "/");
   show("Signing in", "");
   const callback = new URLSearchParams({ state: query.get("state") ?? "", code: query.get("code"), client_nonce: sessionStorage.getItem("nonce") ?? "" });
@@ -139,6 +147,10 @@ async function main() {
   show("Signed in", `To set up another device instead, enter this code there within 10 minutes: ${code}`, { actions: [["Set up this device", here], ["Done", home]] });
 }
 const start = () => main().catch((error) => show("That did not work", error.message, { actions: [["Back", home]] }));
-// iOS keeps the page open, so another notification only changes the address.
-addEventListener("hashchange", () => { if (location.hash) start(); });
+// iOS keeps the page open in the background, so coming back to it does not load it again.
+let left = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) left = true;
+  else if (left && $("title").textContent === "Approvals") waiting().catch(() => {});
+});
 start();

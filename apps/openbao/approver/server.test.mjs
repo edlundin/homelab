@@ -101,10 +101,15 @@ test("adds devices only with a code from the signed-in owner", async () => {
 
 test("rings for real requests only", async () => {
   sent.length = 0;
+  assert.equal((await post("pending")).accessor, null);
   assert.equal((await post("alert", { accessor: "made-up-accessor" })).status, 404);
   assert.equal(sent.length, 0);
   assert.equal((await post("alert", { accessor })).devices, 1);
   assert.equal(sent[0].url, "https://web.push.apple.com/x");
+  assert.equal((await post("pending")).accessor, accessor);
+  clock = 6 * 60_000;
+  assert.equal((await post("pending")).accessor, null);
+  clock = 0;
 });
 
 test("approves once per passkey answer, and only the request it was for", async () => {
