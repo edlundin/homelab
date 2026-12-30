@@ -4,7 +4,17 @@
   "pocket_id": "https://id.oisd.dev",
   "machines": {
     "heraclitus": {
+      "profiles": [
+        "personal",
+        "work"
+      ],
       "root": "1h"
+    },
+    "hypatia": {
+      "profiles": [
+        "personal",
+        "work"
+      ]
     }
   }
 }

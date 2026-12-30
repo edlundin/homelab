@@ -132,13 +132,14 @@ def main():
                 put(f"sys/auth/{name}", {"type": name})
 
         for machine, access in settings["machines"].items():
+            names = {kind: key_names(kind, machine) for kind in ("git", "ssh")}
+            for name in names["git"] + names["ssh"]:
+                put(f"transit/keys/{name}", {"type": "ed25519"})
             # Each entry is a pass the owner can hand out: what it may do, and for how long at most.
-            passes = {"git": (allowed(f"transit/sign/git-{machine}"), "8h"),
-                      "ssh": (allowed(f"transit/sign/ssh-{machine}"), "8h"),
-                      # sudo only checks that the pass is valid.
-                      "root": ("", access["root"])}
-            for kind in ("git", "ssh"):
-                put(f"transit/keys/{kind}-{machine}", {"type": "ed25519"})
+            passes = {kind: ("".join(allowed(f"transit/sign/{name}") for name in names[kind]), "8h") for kind in names}
+            if "root" in access:
+                # sudo only checks that the pass is valid.
+                passes["root"] = ("", access["root"])
             for kind, (policy, longest) in passes.items():
                 name = f"{machine}-{kind}"
                 # An empty policy is refused, so sudo's pass names a path that does not exist.
@@ -147,7 +148,7 @@ def main():
                     "allowed_policies": [name], "orphan": True, "renewable": False,
                     "token_explicit_max_ttl": longest, "token_no_default_policy": False})
             # The agent's account may ask for all but root, which only the machine's own root asks for.
-            for asker, kinds in {machine: ("git", "ssh"), f"{machine}-sudo": ("root",)}.items():
+            for asker, kinds in askers(machine).items():
                 policy = "".join(gated(f"auth/token/create/{machine}-{kind}") for kind in kinds)
                 put(f"sys/policies/acl/ask-{asker}", {"policy": policy})
                 put(f"auth/approle/role/{asker}", {
@@ -183,6 +184,17 @@ def main():
     print("configured")
 
 
+def key_names(kind, machine):
+    """The keys of a machine, one per profile. The personal one has no suffix."""
+    return [f"{kind}-{machine}" + ("" if profile == "personal" else f"-{profile}")
+            for profile in settings["machines"][machine]["profiles"]]
+
+
+def askers(machine):
+    """Who may ask for what. Only the machine's own root may ask for root."""
+    return {machine: ("git", "ssh"), **({f"{machine}-sudo": ("root",)} if "root" in settings["machines"][machine] else {})}
+
+
 def enroll(machine):
     """Prints new credentials for a machine, as JSON, and cancels its old ones."""
     if machine not in settings["machines"]:
@@ -190,7 +202,7 @@ def enroll(machine):
     token = root_token()
     try:
         made = {}
-        for asker in (machine, f"{machine}-sudo"):
+        for asker in askers(machine):
             path = f"auth/approle/role/{asker}/"
             old = call(BAO + path + "secret-id", None, {"X-Vault-Token": token}, "LIST") if has_secrets(path, token) else {}
             for accessor in old.get("data", {}).get("keys", []):
@@ -199,12 +211,13 @@ def enroll(machine):
                            "role_id": bao(path + "role-id", token=token)["data"]["role_id"],
                            "secret_id": bao(path + "secret-id", {}, token)["data"]["secret_id"]}
         public = {}
-        for kind in ("git", "ssh"):
-            keys = bao(f"transit/keys/{kind}-{machine}", token=token)["data"]
+        for name in key_names("git", machine) + key_names("ssh", machine):
+            keys = bao(f"transit/keys/{name}", token=token)["data"]
             raw = base64.b64decode(keys["keys"][str(keys["latest_version"])]["public_key"])
             blob = b"\0\0\0\x0bssh-ed25519\0\0\0\x20" + raw
-            public[kind] = f"ssh-ed25519 {base64.b64encode(blob).decode()} openbao-{kind}-{machine}"
-        print(json.dumps({"agent": made[machine], "sudo": made[f"{machine}-sudo"], "public": public}))
+            # On the machine: git, git-work, ssh and ssh-work.
+            public[name.replace(f"-{machine}", "")] = f"ssh-ed25519 {base64.b64encode(blob).decode()} openbao-{name}"
+        print(json.dumps({"agent": made[machine], "sudo": made.get(f"{machine}-sudo"), "public": public}))
     finally:
         bao("auth/token/revoke-self", {}, token)
 

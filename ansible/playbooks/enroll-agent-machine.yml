@@ -5,7 +5,7 @@
 # It does not change sudo.
 
 - name: Enroll a machine for agent access
-  hosts: heraclitus
+  hosts: heraclitus:hypatia
   gather_facts: true
   tasks:
     - name: Create the machine's credentials
@@ -16,15 +16,6 @@
       register: enrolled
       changed_when: true
       no_log: true
-
-    - name: Install the tool
-      ansible.builtin.copy:
-        src: ../files/agent-access
-        dest: /usr/local/bin/agent-access
-        owner: root
-        group: root
-        mode: "0755"
-      become: true
 
     - name: Create the agents' settings directory
       ansible.builtin.file:
@@ -41,63 +32,115 @@
 
     - name: Write the public keys
       ansible.builtin.copy:
-        content: "{{ (enrolled.stdout_lines | last | from_json).public[item] }}\n"
-        dest: "{{ ansible_facts['user_dir'] }}/.config/agent-access/{{ item }}.pub"
+        content: "{{ item.value }}\n"
+        dest: "{{ ansible_facts['user_dir'] }}/.config/agent-access/{{ item.key }}.pub"
         mode: "0644"
-      loop: [git, ssh]
+      loop: "{{ (enrolled.stdout_lines | last | from_json).public | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
 
-    - name: Install the agent's service
-      ansible.builtin.copy:
-        content: |
-          [Unit]
-          Description=SSH agent for keys in OpenBao
+    - name: Set up a Linux machine
+      when: ansible_facts['system'] == 'Linux'
+      block:
+        - name: Install the tool
+          ansible.builtin.copy:
+            src: ../files/agent-access
+            dest: /usr/local/bin/agent-access
+            owner: root
+            group: root
+            mode: "0755"
+          become: true
 
-          [Service]
-          ExecStart=/usr/local/bin/agent-access agent
-          Restart=always
-          RestartSec=2
+        - name: Install the agent's service
+          ansible.builtin.copy:
+            content: |
+              [Unit]
+              Description=SSH agent for keys in OpenBao
 
-          [Install]
-          WantedBy=default.target
-        dest: /etc/systemd/user/agent-access.service
-        mode: "0644"
-      become: true
+              [Service]
+              ExecStart=/usr/local/bin/agent-access agent
+              Restart=always
+              RestartSec=2
 
-    - name: Start the agent
-      ansible.builtin.systemd_service:
-        name: agent-access
-        scope: user
-        daemon_reload: true
-        enabled: true
-        state: restarted
+              [Install]
+              WantedBy=default.target
+            dest: /etc/systemd/user/agent-access.service
+            mode: "0644"
+          become: true
 
-    # ssh to these hosts then works as usual. Other hosts keep their keys.
-    - name: Use the agent for the approved hosts
-      ansible.builtin.copy:
-        content: |
-          Host {{ agent_ssh_hosts | join(' ') }}
-              IdentityAgent /run/user/{{ ansible_facts['user_uid'] }}/agent-access/agent.sock
-              ForwardAgent no
-        dest: /etc/ssh/ssh_config.d/agent-access.conf
-        mode: "0644"
-      become: true
+        - name: Start the agent
+          ansible.builtin.systemd_service:
+            name: agent-access
+            scope: user
+            daemon_reload: true
+            enabled: true
+            state: restarted
 
-    - name: Create sudo's settings directory
-      ansible.builtin.file:
-        path: /etc/agent-access
-        state: directory
-        owner: root
-        group: root
-        mode: "0700"
-      become: true
+        # ssh to these hosts then works as usual. Other hosts keep their keys.
+        - name: Use the agent for the approved hosts
+          ansible.builtin.copy:
+            content: |
+              Host {{ agent_ssh_hosts | join(' ') }}
+                  IdentityAgent /run/user/{{ ansible_facts['user_uid'] }}/agent-access/agent.sock
+                  ForwardAgent no
+            dest: /etc/ssh/ssh_config.d/agent-access.conf
+            mode: "0644"
+          become: true
 
-    # Separate, so that an agent cannot ask for root in sudo's name.
-    - name: Write sudo's credentials
-      ansible.builtin.copy:
-        content: "{{ (enrolled.stdout_lines | last | from_json).sudo | to_json }}"
-        dest: /etc/agent-access/config.json
-        owner: root
-        group: root
-        mode: "0600"
-      become: true
-      no_log: true
+        - name: Create sudo's settings directory
+          ansible.builtin.file:
+            path: /etc/agent-access
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
+          become: true
+
+        # Separate, so that an agent cannot ask for root in sudo's name.
+        - name: Write sudo's credentials
+          ansible.builtin.copy:
+            content: "{{ (enrolled.stdout_lines | last | from_json).sudo | to_json }}"
+            dest: /etc/agent-access/config.json
+            owner: root
+            group: root
+            mode: "0600"
+          become: true
+          no_log: true
+
+    - name: Set up a Mac
+      when: ansible_facts['system'] == 'Darwin'
+      block:
+        - name: Install the tool
+          ansible.builtin.copy:
+            src: ../files/agent-access
+            dest: "{{ ansible_facts['user_dir'] }}/.local/bin/agent-access"
+            mode: "0755"
+
+        - name: Install the agent's service
+          ansible.builtin.copy:
+            content: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+              <plist version="1.0">
+              <dict>
+                <key>Label</key><string>dev.oisd.agent-access</string>
+                <key>ProgramArguments</key>
+                <array>
+                  <string>/usr/bin/python3</string>
+                  <string>{{ ansible_facts['user_dir'] }}/.local/bin/agent-access</string>
+                  <string>agent</string>
+                </array>
+                <key>RunAtLoad</key><true/>
+                <key>KeepAlive</key><true/>
+                <key>StandardErrorPath</key><string>{{ ansible_facts['user_dir'] }}/Library/Logs/agent-access.log</string>
+              </dict>
+              </plist>
+            dest: "{{ ansible_facts['user_dir'] }}/Library/LaunchAgents/dev.oisd.agent-access.plist"
+            mode: "0644"
+
+        - name: Start the agent
+          ansible.builtin.shell: |
+            launchctl bootout gui/$(id -u)/dev.oisd.agent-access 2>/dev/null
+            for _ in 1 2 3 4 5; do launchctl print gui/$(id -u)/dev.oisd.agent-access >/dev/null 2>&1 || break; sleep 1; done
+            launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.oisd.agent-access.plist
+          changed_when: true

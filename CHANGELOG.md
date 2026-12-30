@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+- **feat**: Give heraclitus and the Mac personal and work keys in OpenBao, for commits and logins. ([pending])
 - **feat**: Ring the iPhone for agent requests and approve them with one Face ID check, without Signal. ([pending])
 - **feat**: Keep OpenBao and Pocket ID up to date with Argo CD Image Updater. ([pending])
 - **feat**: Let heraclitus's coding agents log in to peirce after an approval. ([pending])
