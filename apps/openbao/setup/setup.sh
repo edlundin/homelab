@@ -19,9 +19,14 @@ if [ -n "$existing" ]; then
 fi
 POCKET_ID_KEY=$(kube get secret openbao-secrets -o 'go-template={{index .data "STATIC_API_KEY" | base64decode}}')
 export POCKET_ID_KEY
-kube port-forward pod/openbao-0 18200:8200 >/dev/null 2>&1 &
-kube port-forward deployment/pocket-id 11411:1411 >/dev/null 2>&1 &
+# kubectl itself, because stopping kubie would leave it running.
+kube config view --raw --flatten --minify > "$STATE/kubeconfig"
+for forward in "pod/openbao-0 18200:8200" "deployment/pocket-id 11411:1411"; do
+  # shellcheck disable=SC2086
+  kubectl --kubeconfig "$STATE/kubeconfig" -n openbao port-forward $forward >/dev/null &
+done
 sleep 4
+[ "$(jobs -r | wc -l)" -eq 2 ] || { echo "Could not connect. Is port 18200 or 11411 in use?" >&2; exit 1; }
 status=0
 python3 configure.py "$@" || status=$?
 # Kept even after a failure, because the recovery key is shown only once.
