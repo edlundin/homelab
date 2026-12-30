@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+- **feat**: Let T3 Code on heraclitus and seneca use the simulators on the Mac, with an SSH key for that alone. ([pending])
 - **feat**: Log in to servers with Touch ID keys that macOS keeps in the Secure Enclave, with the YubiKey as the fallback, and give hypatia, heraclitus and seneca Git keys of their own. ([pending])
 - **chore**: Remove OpenBao, Pocket ID and the Tandem Alerts page. Agents that work unattended cannot wait for approvals. ([pending])
 - **feat**: Replace Tandem's SSH keys with the Mac's key in OpenBao on every host, and let Ansible and Terraform use it. ([pending])
